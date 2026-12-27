@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { CalendarItem } from '../types';
 import { AlertBanner } from './ui/AlertBanner';
 import { Checkbox } from './ui/Checkbox';
+import { EmptyState } from './ui/EmptyState';
+import { PageHeader } from './ui/PageHeader';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/Popover';
 
 const CURRENCIES = ['USD', 'EUR', 'GBP', 'JPY', 'CAD', 'AUD', 'CHF', 'NZD', 'CNY'] as const;
@@ -117,15 +119,11 @@ export function CalendarView() {
 
   return (
     <div className="p-3.5 md:p-6 max-w-5xl mx-auto w-full flex flex-col gap-3.5 md:gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 md:gap-4">
-        <div>
-          <h1 className="font-headline text-[22px] md:text-[24px] leading-[28px] md:leading-[30px] tracking-[-0.4px] font-semibold">Economic Calendar</h1>
-          <p className="text-[13px] text-dark-on-muted">
-            This week&apos;s ForexFactory releases grouped by day.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2 w-full sm:w-auto">
+      <PageHeader
+        title="Economic Calendar"
+        description="This week's ForexFactory releases grouped by day."
+        actions={
+          <div className="flex items-center gap-2 w-full sm:w-auto">
           <Popover>
             <PopoverTrigger asChild>
               <button
@@ -210,8 +208,9 @@ export function CalendarView() {
               ))}
             </PopoverContent>
           </Popover>
-        </div>
-      </div>
+          </div>
+        }
+      />
 
       {error && (
         <AlertBanner actionLabel="Retry" onAction={() => void loadCalendar()}>
@@ -220,13 +219,11 @@ export function CalendarView() {
       )}
 
       {loading ? (
-        <div className="p-8 rounded-md bg-dark-surface border border-dark-border text-center text-[13px] text-dark-on-muted">
-          Loading this week&apos;s ForexFactory calendar...
-        </div>
+        <EmptyState>Loading this week&apos;s ForexFactory calendar...</EmptyState>
       ) : groupedDays.length === 0 ? (
-        <div className="p-8 rounded-md bg-dark-surface border border-dark-border text-center text-[13px] text-dark-on-muted">
+        <EmptyState>
           {error ? 'Calendar data unavailable.' : 'No releases match your selected currencies and impact levels.'}
-        </div>
+        </EmptyState>
       ) : (
         <div className="flex flex-col gap-3">
           {groupedDays.map(([dayKey, group]) => {

@@ -4,6 +4,7 @@ import { fmtUsd as formatUsd, maskAccountName } from '../utils/format';
 import { ConfirmDialog } from './ui/ConfirmDialog';
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from './ui/Popover';
 import { ResizableBottomPane } from './ui/ResizableBottomPane';
+import { StatusDot } from './ui/StatusDot';
 import { Switch } from './ui/Switch';
 import { TuxedoCatIcon } from './ui/TuxedoCatIcon';
 
@@ -300,7 +301,7 @@ export function CockpitView({
                       : 'bg-transparent border border-transparent text-dark-on-muted hover:text-dark-on-surface hover:bg-dark-surface-high'
                   }`}
                 >
-                  {isActive && <span className="w-1.5 h-1.5 rounded-full bg-profit" aria-hidden="true" />}
+                  {isActive && <StatusDot tone="profit" />}
                   <span>{g.name}</span>
                 </button>
               );
@@ -347,12 +348,7 @@ export function CockpitView({
             </button>
           ) : leaderAccount ? (
             <div className="flex items-center gap-2 min-w-0 text-[12px]">
-              <span
-                className={`w-2 h-2 rounded-full shrink-0 ${
-                  followingCount > 0 ? 'bg-profit' : 'bg-dark-on-muted'
-                }`}
-                aria-hidden="true"
-              />
+              <StatusDot tone={followingCount > 0 ? 'profit' : 'muted'} size="md" />
               <span className="font-semibold text-dark-on-surface shrink-0">
                 {followingCount > 0 ? 'Syncing' : 'Ready'}
               </span>

@@ -2,7 +2,9 @@ import { Fragment, useEffect, useRef, useState } from 'react';
 import type { AccountView, AppState } from '../types';
 import { fmtUsd as formatUsd } from '../utils/format';
 import { ConfirmDialog } from './ui/ConfirmDialog';
+import { PageHeader } from './ui/PageHeader';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/Select';
+import { StatusDot } from './ui/StatusDot';
 
 interface LockRequestItem {
   accountId: number;
@@ -191,14 +193,10 @@ export function RiskView({ state, onUpdateAutoLiq, onLockAccounts }: RiskViewPro
 
   return (
     <div className="p-3.5 md:p-6 max-w-5xl mx-auto flex flex-col gap-4 md:gap-5 text-dark-on-surface">
-      <div>
-        <h1 className="font-headline text-[22px] md:text-[24px] font-semibold tracking-tight">
-          Risk Management &amp; Account Lockouts
-        </h1>
-        <p className="text-[13px] text-dark-on-muted mt-0.5">
-          Lock accounts from trading or expand Rules on any account to set its Tradovate daily limits.
-        </p>
-      </div>
+      <PageHeader
+        title="Risk Management & Account Lockouts"
+        description="Lock accounts from trading or expand Rules on any account to set its Tradovate daily limits."
+      />
 
       <section className="rounded-md bg-dark-surface border border-dark-border overflow-hidden">
         <div className="px-4 py-3 border-b border-dark-border flex flex-wrap items-center justify-between gap-3">
@@ -271,12 +269,12 @@ export function RiskView({ state, onUpdateAutoLiq, onLockAccounts }: RiskViewPro
                   <div className="text-[12px]">
                     {lockStatus.locked ? (
                       <span className="inline-flex items-center gap-1.5 text-loss font-medium">
-                        <span className="w-1.5 h-1.5 rounded-full bg-loss" />
+                        <StatusDot tone="loss" />
                         {lockStatus.label}
                       </span>
                     ) : (
                       <span className="inline-flex items-center gap-1.5 text-dark-on-muted">
-                        <span className="w-1.5 h-1.5 rounded-full bg-dark-on-muted/60" />
+                        <StatusDot tone="muted" />
                         Not locked
                       </span>
                     )}
@@ -512,12 +510,12 @@ export function RiskView({ state, onUpdateAutoLiq, onLockAccounts }: RiskViewPro
                         <td className="py-2.5 px-3 text-[12px] whitespace-nowrap">
                           {lockStatus.locked ? (
                             <span className="inline-flex items-center gap-1.5 text-loss font-medium">
-                              <span className="w-1.5 h-1.5 rounded-full bg-loss" />
+                              <StatusDot tone="loss" />
                               {lockStatus.label}
                             </span>
                           ) : (
                             <span className="inline-flex items-center gap-1.5 text-dark-on-muted">
-                              <span className="w-1.5 h-1.5 rounded-full bg-dark-on-muted/60" />
+                              <StatusDot tone="muted" />
                               Not locked
                             </span>
                           )}

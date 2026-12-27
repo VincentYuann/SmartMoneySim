@@ -3,6 +3,8 @@ import type { AccountView, AnalyticsResponse } from '../types';
 import { fmtUsd } from '../utils/format';
 import { AlertBanner } from './ui/AlertBanner';
 import { Button } from './ui/Button';
+import { EmptyState } from './ui/EmptyState';
+import { PageHeader } from './ui/PageHeader';
 import {
   Select,
   SelectContent,
@@ -306,17 +308,12 @@ export function AnalyticsView({ accounts, hasConnections }: AnalyticsViewProps) 
 
   return (
     <div className="p-3.5 md:p-6 max-w-7xl mx-auto w-full flex flex-col gap-4 md:gap-5">
-      <div className="flex flex-wrap items-start justify-between gap-3 md:gap-4">
-        <div>
-          <h1 className="font-headline text-[22px] md:text-[24px] leading-[28px] md:leading-[30px] tracking-[-0.4px] font-semibold">
-            Analytics &amp; Performance
-          </h1>
-          <p className="text-[13px] text-dark-on-muted">
-            Persistent local trade journal, prop-firm consistency tracking, and Tradovate history backup.
-          </p>
-        </div>
-
-        <div className="w-full sm:w-auto flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2">
+      <PageHeader
+        align="start"
+        title="Analytics & Performance"
+        description="Persistent local trade journal, prop-firm consistency tracking, and Tradovate history backup."
+        actions={
+          <div className="w-full sm:w-auto flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2">
           <div className="grid grid-cols-2 sm:flex items-center gap-2">
             <Select value={accountFilter} onValueChange={setAccountFilter}>
               <SelectTrigger className="w-full sm:w-44 h-9 sm:h-8 text-[12px]" aria-label="Filter by account">
@@ -400,8 +397,9 @@ export function AnalyticsView({ accounts, hasConnections }: AnalyticsViewProps) 
               <span>Import</span>
             </Button>
           </div>
-        </div>
-      </div>
+          </div>
+        }
+      />
 
       {error && (
         <AlertBanner actionLabel="Dismiss" onAction={() => setError(null)}>
@@ -426,9 +424,7 @@ export function AnalyticsView({ accounts, hasConnections }: AnalyticsViewProps) 
       )}
 
       {loading && !data ? (
-        <div className="p-8 rounded-md bg-dark-surface border border-dark-border text-center text-[13px] text-dark-on-muted">
-          Loading stored analytics...
-        </div>
+        <EmptyState>Loading stored analytics...</EmptyState>
       ) : kpis ? (
         <>
           {/* KPI Strip */}

@@ -4,7 +4,10 @@ import { fmtUsd } from '../utils/format';
 import { AlertBanner } from './ui/AlertBanner';
 import { Button } from './ui/Button';
 import { ConfirmDialog } from './ui/ConfirmDialog';
+import { EmptyState } from './ui/EmptyState';
+import { PageHeader } from './ui/PageHeader';
 import { ResizableBottomPane } from './ui/ResizableBottomPane';
+import { StatusDot } from './ui/StatusDot';
 
 interface ConnectionsViewProps {
   state: AppState;
@@ -81,15 +84,11 @@ export function ConnectionsView({
     <div className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden">
       <div className="flex-1 min-h-0 overflow-auto p-3.5 md:p-6">
         <div className="w-full max-w-6xl mx-auto flex flex-col gap-4 md:gap-5">
-          <div className="flex flex-wrap items-center justify-between gap-3 md:gap-4">
-            <div>
-              <h1 className="font-headline text-[22px] md:text-[24px] leading-[28px] md:leading-[30px] tracking-[-0.4px] font-semibold">Connections</h1>
-              <p className="text-[13px] text-dark-on-muted">
-                Each Tradovate login streams its sub-accounts over a dedicated WebSocket.
-              </p>
-            </div>
-
-            <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
+          <PageHeader
+            title="Connections"
+            description="Each Tradovate login streams its sub-accounts over a dedicated WebSocket."
+            actions={
+              <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
               {connections.length > 0 && (
                 <Button
                   variant="secondary"
@@ -121,8 +120,9 @@ export function ConnectionsView({
                   {connection.authConnecting ? 'Waiting for sign-in...' : 'Add Connection'}
                 </span>
               </Button>
-            </div>
-          </div>
+              </div>
+            }
+          />
 
           {connection.lastError && connections.length === 0 && (
             <AlertBanner
@@ -135,11 +135,9 @@ export function ConnectionsView({
           )}
 
           {connections.length === 0 ? (
-            <div className="rounded-md bg-dark-surface border border-dark-border px-5 py-8 text-center">
-              <p className="text-[13px] text-dark-on-muted">
-                No active Tradovate logins. Click <strong>Add Connection</strong> to sign in and load your accounts.
-              </p>
-            </div>
+            <EmptyState>
+              No active Tradovate logins. Click <strong>Add Connection</strong> to sign in and load your accounts.
+            </EmptyState>
           ) : (
             <div className={connections.length === 1 ? 'grid grid-cols-1 max-w-2xl gap-3.5' : 'grid grid-cols-1 xl:grid-cols-2 gap-3.5'}>
               {connections.map((conn) => {
@@ -176,12 +174,7 @@ export function ConnectionsView({
                                 : 'bg-dark-surface-high text-dark-on-muted'
                             }`}
                           >
-                            <span
-                              className={`w-1.5 h-1.5 rounded-full ${
-                                conn.wsConnected ? 'bg-profit' : 'bg-dark-on-muted'
-                              }`}
-                              aria-hidden="true"
-                            />
+                            <StatusDot tone={conn.wsConnected ? 'profit' : 'muted'} />
                             {conn.wsConnected ? 'Live' : 'Off'}
                           </span>
                         </div>
