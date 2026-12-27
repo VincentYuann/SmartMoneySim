@@ -13,9 +13,9 @@ export function Sidebar({
   sessionLocked,
 }: SidebarProps) {
   const navBtnClass = (tab: NavTab) =>
-    `w-full flex items-center gap-2 px-2 py-2 rounded text-[12px] font-semibold tracking-[0.1px] transition-colors text-left cursor-pointer ${
+    `relative w-full flex items-center gap-2 px-2.5 py-2 rounded text-[12px] font-semibold tracking-[0.1px] transition-colors text-left cursor-pointer ${
       activeTab === tab
-        ? 'bg-dark-surface-high text-dark-on-surface'
+        ? 'bg-dark-surface-high text-dark-on-surface before:content-[""] before:absolute before:left-0 before:inset-y-1.5 before:w-[2px] before:rounded-r-full before:bg-brand-blue'
         : 'text-dark-on-muted hover:text-dark-on-surface hover:bg-dark-surface-high'
     }`;
 

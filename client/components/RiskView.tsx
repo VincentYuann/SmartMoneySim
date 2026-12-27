@@ -212,7 +212,7 @@ export function RiskView({ state, onUpdateAutoLiq, onLockAccounts }: RiskViewPro
             type="button"
             disabled={pendingBatchLocks.length === 0 || !state.connection.hasToken}
             onClick={() => openLockConfirm(pendingBatchLocks)}
-            className="px-3.5 py-1.5 rounded bg-master-gold text-dark-bg text-[12px] font-semibold disabled:opacity-35 cursor-pointer transition-opacity duration-100"
+            className="px-3.5 py-1.5 rounded bg-master-gold text-dark-bg border border-transparent text-[12px] font-semibold disabled:bg-dark-surface-high disabled:text-dark-on-muted disabled:border-dark-border cursor-pointer transition-colors duration-100"
           >
             Lock selected ({pendingBatchLocks.length})
           </button>

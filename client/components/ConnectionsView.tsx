@@ -80,7 +80,7 @@ export function ConnectionsView({
   return (
     <div className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden">
       <div className="flex-1 min-h-0 overflow-auto p-3.5 md:p-6">
-        <div className="w-full flex flex-col gap-4 md:gap-5">
+        <div className="w-full max-w-6xl mx-auto flex flex-col gap-4 md:gap-5">
           <div className="flex flex-wrap items-center justify-between gap-3 md:gap-4">
             <div>
               <h1 className="font-headline text-[22px] md:text-[24px] leading-[28px] md:leading-[30px] tracking-[-0.4px] font-semibold">Connections</h1>
@@ -141,7 +141,7 @@ export function ConnectionsView({
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+            <div className={connections.length === 1 ? 'grid grid-cols-1 max-w-2xl gap-3.5' : 'grid grid-cols-1 xl:grid-cols-2 gap-3.5'}>
               {connections.map((conn) => {
                 const connAccounts = accounts.filter((a) => conn.accountIds.includes(a.id));
 
@@ -150,7 +150,7 @@ export function ConnectionsView({
                     key={conn.key}
                     className="rounded-md bg-dark-surface border border-dark-border overflow-hidden"
                   >
-                    <div className="px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-dark-border">
+                    <div className="px-3.5 sm:px-4 py-2.5 flex items-center justify-between gap-2 border-b border-dark-border min-w-0">
                       <div className="flex items-center gap-2.5 min-w-0">
                         <div className="w-8 h-8 p-1.5 rounded bg-dark-surface-high border border-dark-border flex items-center justify-center shrink-0">
                           <span
@@ -162,30 +162,28 @@ export function ConnectionsView({
                             cable
                           </span>
                         </div>
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1.5">
-                            <h2 className="font-headline text-[15px] font-semibold text-dark-on-surface truncate">
-                              {conn.username ?? 'Tradovate Session'}
-                            </h2>
-                            <span className="px-1.5 py-0.5 rounded bg-dark-surface-high border border-dark-border text-[11px] font-semibold uppercase text-dark-on-muted">
-                              {conn.env}
-                            </span>
+                        <div className="min-w-0 flex items-center gap-1.5">
+                          <h2 className="font-headline text-[14px] sm:text-[15px] font-semibold text-dark-on-surface truncate">
+                            {conn.username ?? 'Tradovate Session'}
+                          </h2>
+                          <span className="px-1.5 py-0.5 rounded bg-dark-surface-high border border-dark-border text-[10px] sm:text-[11px] font-semibold uppercase text-dark-on-muted shrink-0">
+                            {conn.env}
+                          </span>
+                          <span
+                            className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold shrink-0 ${
+                              conn.wsConnected
+                                ? 'bg-profit-bg/50 text-on-profit-bg'
+                                : 'bg-dark-surface-high text-dark-on-muted'
+                            }`}
+                          >
                             <span
-                              className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[11px] font-semibold ${
-                                conn.wsConnected
-                                  ? 'bg-profit-bg/50 text-on-profit-bg'
-                                  : 'bg-dark-surface-high text-dark-on-muted'
+                              className={`w-1.5 h-1.5 rounded-full ${
+                                conn.wsConnected ? 'bg-profit' : 'bg-dark-on-muted'
                               }`}
-                            >
-                              <span
-                                className={`w-1.5 h-1.5 rounded-full ${
-                                  conn.wsConnected ? 'bg-profit' : 'bg-dark-on-muted'
-                                }`}
-                                aria-hidden="true"
-                              />
-                              {conn.wsConnected ? 'Live' : 'Off'}
-                            </span>
-                          </div>
+                              aria-hidden="true"
+                            />
+                            {conn.wsConnected ? 'Live' : 'Off'}
+                          </span>
                         </div>
                       </div>
 

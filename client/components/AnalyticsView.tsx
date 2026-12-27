@@ -305,7 +305,7 @@ export function AnalyticsView({ accounts, hasConnections }: AnalyticsViewProps) 
   const dailyReversed = useMemo(() => [...(data?.dailySeries ?? [])].reverse(), [data?.dailySeries]);
 
   return (
-    <div className="p-3.5 md:p-6 max-w-6xl flex flex-col gap-4 md:gap-5">
+    <div className="p-3.5 md:p-6 max-w-7xl mx-auto w-full flex flex-col gap-4 md:gap-5">
       <div className="flex flex-wrap items-start justify-between gap-3 md:gap-4">
         <div>
           <h1 className="font-headline text-[22px] md:text-[24px] leading-[28px] md:leading-[30px] tracking-[-0.4px] font-semibold">
@@ -436,68 +436,78 @@ export function AnalyticsView({ accounts, hasConnections }: AnalyticsViewProps) 
             aria-label="Key performance metrics"
             className="rounded-md bg-dark-surface border border-dark-border grid grid-cols-2 lg:grid-cols-6 divide-y lg:divide-y-0 lg:divide-x divide-dark-border"
           >
-            <div className="p-4 flex flex-col gap-1">
-              <span className="text-[12px] text-dark-on-muted">Net Realized P&amp;L</span>
+            <div className="p-3.5 md:p-4 flex flex-col gap-1 min-w-0">
+              <div className="min-h-[22px] flex items-center justify-between gap-1">
+                <span className="text-[12px] text-dark-on-muted truncate">Net Realized P&amp;L</span>
+              </div>
               <span
-                className={`font-mono text-[18px] font-semibold tabular-nums ${
+                className={`font-mono text-[18px] font-semibold tabular-nums leading-tight ${
                   kpis.netPnl >= 0 ? 'text-profit' : 'text-loss'
                 }`}
               >
                 {fmtUsd(kpis.netPnl, { showPlus: true })}
               </span>
-              <span className="font-mono text-[11px] text-dark-on-muted tabular-nums">
+              <span className="font-mono text-[11px] text-dark-on-muted tabular-nums truncate">
                 Fees: {fmtUsd(kpis.totalFees)}
               </span>
             </div>
 
-            <div className="p-4 flex flex-col gap-1">
-              <span className="text-[12px] text-dark-on-muted">Trade Win Rate</span>
-              <span className="font-mono text-[18px] font-semibold text-dark-on-surface tabular-nums">
+            <div className="p-3.5 md:p-4 flex flex-col gap-1 min-w-0">
+              <div className="min-h-[22px] flex items-center justify-between gap-1">
+                <span className="text-[12px] text-dark-on-muted truncate">Trade Win Rate</span>
+              </div>
+              <span className="font-mono text-[18px] font-semibold text-dark-on-surface tabular-nums leading-tight">
                 {kpis.winRate.toFixed(1)}%
               </span>
-              <span className="font-mono text-[11px] text-dark-on-muted tabular-nums">
+              <span className="font-mono text-[11px] text-dark-on-muted tabular-nums truncate">
                 {kpis.winningTrades}W / {kpis.losingTrades}L ({kpis.totalTrades})
               </span>
             </div>
 
-            <div className="p-4 flex flex-col gap-1">
-              <span className="text-[12px] text-dark-on-muted">Profit Factor</span>
-              <span className="font-mono text-[18px] font-semibold text-dark-on-surface tabular-nums">
+            <div className="p-3.5 md:p-4 flex flex-col gap-1 min-w-0">
+              <div className="min-h-[22px] flex items-center justify-between gap-1">
+                <span className="text-[12px] text-dark-on-muted truncate">Profit Factor</span>
+              </div>
+              <span className="font-mono text-[18px] font-semibold text-dark-on-surface tabular-nums leading-tight">
                 {kpis.profitFactor === null ? '∞' : kpis.profitFactor.toFixed(2)}
               </span>
-              <span className="font-mono text-[11px] text-dark-on-muted tabular-nums">
-                Day Win: {kpis.dayWinRate.toFixed(0)}% ({kpis.winningDays}/{kpis.tradingDays}d)
+              <span className="font-mono text-[11px] text-dark-on-muted tabular-nums truncate">
+                Days: {kpis.dayWinRate.toFixed(0)}% ({kpis.winningDays}/{kpis.tradingDays})
               </span>
             </div>
 
-            <div className="p-4 flex flex-col gap-1">
-              <span className="text-[12px] text-dark-on-muted">Avg Win / Loss</span>
-              <span className="font-mono text-[18px] font-semibold text-dark-on-surface tabular-nums">
+            <div className="p-3.5 md:p-4 flex flex-col gap-1 min-w-0">
+              <div className="min-h-[22px] flex items-center justify-between gap-1">
+                <span className="text-[12px] text-dark-on-muted truncate">Avg Win / Loss</span>
+              </div>
+              <span className="font-mono text-[18px] font-semibold text-dark-on-surface tabular-nums leading-tight">
                 {fmtUsd(kpis.expectancy, { showPlus: true })}
               </span>
-              <span className="font-mono text-[11px] text-dark-on-muted tabular-nums">
+              <span className="font-mono text-[11px] text-dark-on-muted tabular-nums truncate" title={`+${fmtUsd(kpis.avgWin)} / -${fmtUsd(kpis.avgLoss)}`}>
                 +{fmtUsd(kpis.avgWin)} / -{fmtUsd(kpis.avgLoss)}
               </span>
             </div>
 
-            <div className="p-4 flex flex-col gap-1">
-              <span className="text-[12px] text-dark-on-muted">Max Drawdown</span>
-              <span className="font-mono text-[18px] font-semibold text-loss tabular-nums">
+            <div className="p-3.5 md:p-4 flex flex-col gap-1 min-w-0">
+              <div className="min-h-[22px] flex items-center justify-between gap-1">
+                <span className="text-[12px] text-dark-on-muted truncate">Max Drawdown</span>
+              </div>
+              <span className="font-mono text-[18px] font-semibold text-loss tabular-nums leading-tight">
                 -{fmtUsd(kpis.maxDrawdown)}
               </span>
-              <span className="font-mono text-[11px] text-dark-on-muted tabular-nums">
-                Best day: {fmtUsd(kpis.bestDayPnl, { showPlus: true })}
+              <span className="font-mono text-[11px] text-dark-on-muted tabular-nums truncate">
+                Best: {fmtUsd(kpis.bestDayPnl, { showPlus: true })}
               </span>
             </div>
 
-            <div className="p-4 flex flex-col gap-1">
-              <div className="flex items-center justify-between gap-1">
-                <span className="text-[12px] text-dark-on-muted">Consistency</span>
+            <div className="p-3.5 md:px-3 md:py-4 flex flex-col gap-1 min-w-0">
+              <div className="min-h-[22px] flex items-center justify-between gap-1">
+                <span className="text-[12px] text-dark-on-muted whitespace-nowrap">Consistency</span>
                 <select
                   aria-label="Consistency rule threshold"
                   value={String(kpis.consistencyTargetPct)}
                   onChange={(e) => void handleConsistencyChange(e.target.value)}
-                  className="bg-dark-bg border border-dark-border rounded px-1.5 py-0.5 font-mono text-[11px] text-dark-on-surface cursor-pointer"
+                  className="bg-dark-bg border border-dark-border rounded px-1 py-0.5 font-mono text-[11px] text-dark-on-surface cursor-pointer shrink-0"
                 >
                   <option value="30">30%</option>
                   <option value="40">40%</option>
@@ -505,13 +515,13 @@ export function AnalyticsView({ accounts, hasConnections }: AnalyticsViewProps) 
                 </select>
               </div>
               <span
-                className={`font-mono text-[18px] font-semibold tabular-nums ${
+                className={`font-mono text-[18px] font-semibold tabular-nums leading-tight ${
                   kpis.consistencyPass ? 'text-profit' : 'text-master-gold'
                 }`}
               >
                 {kpis.consistencyPct === null ? '—' : `${kpis.consistencyPct.toFixed(1)}%`}
               </span>
-              <span className="text-[11px] text-dark-on-muted">
+              <span className="text-[11px] text-dark-on-muted truncate">
                 {kpis.consistencyPass
                   ? `Pass (≤ ${kpis.consistencyTargetPct}% rule)`
                   : `Need +${fmtUsd(kpis.additionalProfitNeeded)}`}

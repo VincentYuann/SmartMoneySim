@@ -116,7 +116,7 @@ export function CalendarView() {
   };
 
   return (
-    <div className="p-3.5 md:p-6 max-w-5xl flex flex-col gap-3.5 md:gap-4">
+    <div className="p-3.5 md:p-6 max-w-5xl mx-auto w-full flex flex-col gap-3.5 md:gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3 md:gap-4">
         <div>
           <h1 className="font-headline text-[22px] md:text-[24px] leading-[28px] md:leading-[30px] tracking-[-0.4px] font-semibold">Economic Calendar</h1>
