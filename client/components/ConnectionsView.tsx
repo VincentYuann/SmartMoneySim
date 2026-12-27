@@ -79,17 +79,17 @@ export function ConnectionsView({
 
   return (
     <div className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden">
-      <div className="flex-1 min-h-0 overflow-auto p-6">
-        <div className="w-full flex flex-col gap-5">
-          <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex-1 min-h-0 overflow-auto p-3.5 md:p-6">
+        <div className="w-full flex flex-col gap-4 md:gap-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 md:gap-4">
             <div>
-              <h1 className="font-headline text-[24px] leading-[30px] tracking-[-0.4px] font-semibold">Connections</h1>
+              <h1 className="font-headline text-[22px] md:text-[24px] leading-[28px] md:leading-[30px] tracking-[-0.4px] font-semibold">Connections</h1>
               <p className="text-[13px] text-dark-on-muted">
                 Each Tradovate login streams its sub-accounts over a dedicated WebSocket.
               </p>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
               {connections.length > 0 && (
                 <Button
                   variant="secondary"
@@ -97,6 +97,7 @@ export function ConnectionsView({
                   disabled={connection.authConnecting}
                   aria-busy={connection.authConnecting}
                   onClick={() => void onRefreshAll()}
+                  className="flex-1 sm:flex-none justify-center"
                 >
                   <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
                     refresh
@@ -111,6 +112,7 @@ export function ConnectionsView({
                 disabled={connection.authConnecting}
                 aria-busy={connection.authConnecting}
                 onClick={() => void onAddConnection()}
+                className="flex-1 sm:flex-none justify-center"
               >
                 <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
                   add
@@ -424,7 +426,7 @@ export function ConnectionsView({
         <div
           role="log"
           aria-live="polite"
-          className="flex-1 overflow-y-auto px-6 py-2.5 text-[12px] flex flex-col gap-1"
+          className="flex-1 overflow-y-auto px-3.5 md:px-6 py-2.5 text-[12px] flex flex-col gap-1"
         >
           {logs.length === 0 ? (
             <span className="text-dark-on-muted">No events recorded yet.</span>

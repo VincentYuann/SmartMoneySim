@@ -116,25 +116,27 @@ export function CalendarView() {
   };
 
   return (
-    <div className="p-6 max-w-5xl flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <div className="p-3.5 md:p-6 max-w-5xl flex flex-col gap-3.5 md:gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 md:gap-4">
         <div>
-          <h1 className="font-headline text-[24px] leading-[30px] tracking-[-0.4px] font-semibold">Economic Calendar</h1>
+          <h1 className="font-headline text-[22px] md:text-[24px] leading-[28px] md:leading-[30px] tracking-[-0.4px] font-semibold">Economic Calendar</h1>
           <p className="text-[13px] text-dark-on-muted">
             This week&apos;s ForexFactory releases grouped by day.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-2 w-full sm:w-auto">
           <Popover>
             <PopoverTrigger asChild>
               <button
                 type="button"
-                className="inline-flex items-center gap-2 px-3 py-1.5 rounded bg-dark-surface border border-dark-border hover:bg-dark-surface-high text-[12px] font-semibold text-dark-on-surface cursor-pointer"
+                className="flex-1 sm:flex-none justify-between inline-flex items-center gap-2 px-3 py-2 sm:py-1.5 rounded bg-dark-surface border border-dark-border hover:bg-dark-surface-high text-[12px] font-semibold text-dark-on-surface cursor-pointer min-w-0"
               >
-                <span className="text-dark-on-muted">Currency:</span>
-                <span className="font-mono">{currencySummary}</span>
-                <span className="material-symbols-outlined text-[16px] text-dark-on-muted" aria-hidden="true">
+                <span className="inline-flex items-center gap-1.5 min-w-0 truncate">
+                  <span className="text-dark-on-muted">Currency:</span>
+                  <span className="font-mono truncate">{currencySummary}</span>
+                </span>
+                <span className="material-symbols-outlined text-[16px] text-dark-on-muted shrink-0" aria-hidden="true">
                   expand_more
                 </span>
               </button>
@@ -166,11 +168,13 @@ export function CalendarView() {
             <PopoverTrigger asChild>
               <button
                 type="button"
-                className="inline-flex items-center gap-2 px-3 py-1.5 rounded bg-dark-surface border border-dark-border hover:bg-dark-surface-high text-[12px] font-semibold text-dark-on-surface cursor-pointer"
+                className="flex-1 sm:flex-none justify-between inline-flex items-center gap-2 px-3 py-2 sm:py-1.5 rounded bg-dark-surface border border-dark-border hover:bg-dark-surface-high text-[12px] font-semibold text-dark-on-surface cursor-pointer min-w-0"
               >
-                <span className="text-dark-on-muted">Impact:</span>
-                <span>{impactSummary}</span>
-                <span className="material-symbols-outlined text-[16px] text-dark-on-muted" aria-hidden="true">
+                <span className="inline-flex items-center gap-1.5 min-w-0 truncate">
+                  <span className="text-dark-on-muted">Impact:</span>
+                  <span className="truncate">{impactSummary}</span>
+                </span>
+                <span className="material-symbols-outlined text-[16px] text-dark-on-muted shrink-0" aria-hidden="true">
                   expand_more
                 </span>
               </button>
@@ -266,7 +270,37 @@ export function CalendarView() {
                   </span>
                 </div>
 
-                <div className="overflow-x-auto">
+                {/* Mobile event list */}
+                <div className="md:hidden divide-y divide-dark-border bg-dark-bg">
+                  {group.events.map((item, idx) => (
+                    <div key={`m-ev-${item.date}-${item.title}-${idx}`} className="px-3.5 py-2.5 flex items-start gap-2.5">
+                      <span
+                        className={`material-symbols-outlined text-[18px] mt-0.5 shrink-0 ${impactFolderColor(item.impact)}`}
+                        style={{ fontVariationSettings: "'FILL' 1" }}
+                        title={item.impact}
+                        aria-label={item.impact}
+                      >
+                        folder
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="text-[13px] font-medium text-dark-on-surface leading-snug">
+                          {item.title}
+                        </div>
+                        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 font-mono text-[11px] text-dark-on-muted tabular-nums">
+                          <span>{new Date(item.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                          <span className="text-dark-on-surface font-semibold">{item.country}</span>
+                          {(item.forecast || item.previous) && (
+                            <span>
+                              Fcst {item.forecast || '-'} · Prev {item.previous || '-'}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="hidden md:block overflow-x-auto">
                   <table className="w-full min-w-[680px] table-fixed text-left border-collapse">
                     <colgroup>
                       <col className="w-28" />

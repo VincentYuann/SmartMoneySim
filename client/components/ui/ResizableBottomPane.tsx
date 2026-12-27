@@ -108,18 +108,18 @@ export function ResizableBottomPane({
         style={isCollapsed ? undefined : { height: `${height}px`, maxHeight: '50vh' }}
         className="flex flex-col bg-dark-bg shrink-0 overflow-hidden"
       >
-        <div className="px-6 py-2 bg-dark-surface border-b border-dark-border flex flex-wrap items-center justify-between gap-2 shrink-0">
-          {headerLeft}
+        <div className="px-3.5 md:px-6 py-2 bg-dark-surface border-b border-dark-border flex items-center justify-between gap-2 shrink-0 min-w-0">
+          <div className="min-w-0 flex-1 overflow-x-auto">{headerLeft}</div>
           <button
             type="button"
             onClick={() => setCollapsed(!isCollapsed)}
             aria-expanded={!isCollapsed}
-            className="inline-flex items-center gap-1 px-2 py-1 rounded bg-dark-bg border border-dark-border hover:bg-dark-surface-high text-[12px] font-semibold text-dark-on-muted hover:text-dark-on-surface cursor-pointer"
+            className="inline-flex items-center gap-1 px-2 py-1 rounded bg-dark-bg border border-dark-border hover:bg-dark-surface-high text-[12px] font-semibold text-dark-on-muted hover:text-dark-on-surface cursor-pointer shrink-0 whitespace-nowrap"
           >
             <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
               {isCollapsed ? 'expand_less' : 'expand_more'}
             </span>
-            <span>{isCollapsed ? 'Expand' : 'Minimize'}</span>
+            <span className="hidden sm:inline">{isCollapsed ? 'Expand' : 'Minimize'}</span>
           </button>
         </div>
 

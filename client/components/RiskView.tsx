@@ -190,9 +190,9 @@ export function RiskView({ state, onUpdateAutoLiq, onLockAccounts }: RiskViewPro
   };
 
   return (
-    <div className="p-6 max-w-5xl mx-auto flex flex-col gap-5 text-dark-on-surface">
+    <div className="p-3.5 md:p-6 max-w-5xl mx-auto flex flex-col gap-4 md:gap-5 text-dark-on-surface">
       <div>
-        <h1 className="font-headline text-[24px] font-semibold tracking-tight">
+        <h1 className="font-headline text-[22px] md:text-[24px] font-semibold tracking-tight">
           Risk Management &amp; Account Lockouts
         </h1>
         <p className="text-[13px] text-dark-on-muted mt-0.5">
@@ -218,7 +218,228 @@ export function RiskView({ state, onUpdateAutoLiq, onLockAccounts }: RiskViewPro
           </button>
         </div>
 
-        <div className="overflow-x-auto">
+        {/* Mobile account cards */}
+        <div className="md:hidden divide-y divide-dark-border">
+          {accounts.length === 0 ? (
+            <div className="py-8 px-4 text-center text-[13px] text-dark-on-muted">
+              Connect to Tradovate to view and manage account lockouts.
+            </div>
+          ) : (
+            accounts.map((acc) => {
+              const lockStatus = getAccountLockStatus(acc);
+              const pnl = acc.realizedPnL ?? 0;
+              const role = getRoleBadge(acc.id);
+              const isExpanded = expandedAccountId === acc.id;
+              const autoLiqLocked = Boolean(acc.autoLiq?.changesLocked);
+              const currentDll = acc.autoLiq?.dailyLossAutoLiq;
+              const currentDpt = acc.autoLiq?.dailyProfitAutoLiq;
+              const dllDraftVal = autoLiqDllDrafts[acc.id] ?? '';
+              const dptDraftVal = autoLiqDptDrafts[acc.id] ?? '';
+
+              return (
+                <div key={`m-risk-${acc.id}`} className="p-3.5 flex flex-col gap-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="font-mono text-[13px] font-semibold truncate">{acc.nickname || acc.name}</span>
+                        {role && (
+                          <span
+                            className={`px-1.5 py-0.5 rounded text-[10px] font-semibold tracking-wide ${
+                              role === 'MASTER'
+                                ? 'bg-master-gold/15 text-master-gold border border-master-gold/30'
+                                : 'bg-brand-blue/20 text-dark-on-surface border border-brand-blue/50'
+                            }`}
+                          >
+                            {role}
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-[11px] font-mono text-dark-on-muted mt-0.5">
+                        Limits: {formatAutoLiqSummary(acc)}
+                        {autoLiqLocked ? ' · Locked' : ''}
+                      </div>
+                    </div>
+                    <span
+                      className={`font-mono text-[13px] font-semibold tabular-nums shrink-0 ${
+                        pnl > 0 ? 'text-profit' : pnl < 0 ? 'text-loss' : 'text-dark-on-muted'
+                      }`}
+                    >
+                      {fmtUsd(pnl, true)}
+                    </span>
+                  </div>
+
+                  <div className="text-[12px]">
+                    {lockStatus.locked ? (
+                      <span className="inline-flex items-center gap-1.5 text-loss font-medium">
+                        <span className="w-1.5 h-1.5 rounded-full bg-loss" />
+                        {lockStatus.label}
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1.5 text-dark-on-muted">
+                        <span className="w-1.5 h-1.5 rounded-full bg-dark-on-muted/60" />
+                        Not locked
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-1.5">
+                    <div className="flex-1 min-w-0">
+                      <Select
+                        value={selectedDurations[acc.id] ?? ''}
+                        disabled={lockStatus.locked || !state.connection.hasToken}
+                        onValueChange={(v) => setSelectedDurations((prev) => ({ ...prev, [acc.id]: v }))}
+                      >
+                        <SelectTrigger className="w-full h-8 text-[12px] bg-dark-bg border-dark-border">
+                          <SelectValue placeholder="Select duration" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {LOCK_OPTIONS.map((opt) => (
+                            <SelectItem key={opt.value} value={opt.value}>
+                              {opt.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={!selectedDurations[acc.id] || lockStatus.locked || !state.connection.hasToken}
+                      onClick={() => {
+                        const opt = LOCK_OPTIONS.find((o) => o.value === selectedDurations[acc.id]);
+                        if (!opt) return;
+                        openLockConfirm([
+                          { accountId: acc.id, durationMinutes: opt.minutes, label: opt.label },
+                        ]);
+                      }}
+                      className="h-8 px-3 rounded bg-dark-surface border border-dark-border hover:bg-dark-surface-high text-[12px] font-semibold text-dark-on-surface disabled:opacity-35 cursor-pointer shrink-0"
+                    >
+                      Lock
+                    </button>
+                    <button
+                      type="button"
+                      aria-expanded={isExpanded}
+                      aria-label={`Toggle rules for ${acc.nickname || acc.name}`}
+                      onClick={() => toggleAccountDrawer(acc)}
+                      className="h-8 inline-flex items-center gap-1 px-2.5 rounded bg-dark-bg border border-dark-border hover:bg-dark-surface-high text-[12px] font-medium text-dark-on-muted hover:text-dark-on-surface cursor-pointer shrink-0"
+                    >
+                      <span>Rules</span>
+                      <svg
+                        viewBox="0 0 16 16"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.6"
+                        className={`w-3.5 h-3.5 transition-transform duration-180 ${isExpanded ? 'rotate-180' : ''}`}
+                        aria-hidden="true"
+                      >
+                        <path d="M4 6l4 4 4-4" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    </button>
+                  </div>
+
+                  {isExpanded && (
+                    <div className="mt-1 p-3 rounded bg-dark-bg border border-dark-border flex flex-col gap-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-[12px] font-semibold text-dark-on-surface">Tradovate Daily Limits</span>
+                        {autoLiqLocked ? (
+                          <span className="px-2 py-0.5 rounded bg-master-gold/15 border border-master-gold/30 text-master-gold text-[11px] font-semibold">
+                            Locked for Session
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={!state.connection.hasToken}
+                            onClick={() => openAutoLiqLockConfirm(acc)}
+                            className="px-2.5 py-1 rounded bg-dark-surface border border-dark-border hover:border-master-gold/50 hover:text-master-gold text-[11px] font-medium text-dark-on-surface disabled:opacity-35 cursor-pointer"
+                          >
+                            Lock Rules
+                          </button>
+                        )}
+                      </div>
+                      <div className="flex flex-col gap-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <div>
+                            <div className="text-[12px] font-medium">DLL ($)</div>
+                            <div className="text-[11px] font-mono text-dark-on-muted">
+                              Saved: {currentDll != null ? `$${currentDll}` : 'None'}
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            <input
+                              type="number"
+                              min={0}
+                              step={50}
+                              aria-label={`Daily Loss Limit for ${acc.name}`}
+                              disabled={autoLiqLocked || !state.connection.hasToken || savingKey === `${acc.id}:dailyLossAutoLiq`}
+                              value={dllDraftVal}
+                              placeholder="None"
+                              onChange={(e) => {
+                                dirtyFieldsRef.current.add(`${acc.id}:dailyLossAutoLiq`);
+                                setAutoLiqDllDrafts((prev) => ({ ...prev, [acc.id]: e.target.value }));
+                              }}
+                              className="w-24 px-2 py-1.5 rounded bg-dark-surface border border-dark-border text-[12px] font-mono text-right disabled:opacity-45"
+                            />
+                            <button
+                              type="button"
+                              disabled={autoLiqLocked || !state.connection.hasToken || savingKey === `${acc.id}:dailyLossAutoLiq`}
+                              onClick={() => {
+                                const trimmed = dllDraftVal.trim();
+                                const val = trimmed === '' ? null : Number(trimmed);
+                                if (val !== null && (!Number.isFinite(val) || val < 0)) return;
+                                void submitAutoLiqField(acc, 'dailyLossAutoLiq', val);
+                              }}
+                              className="px-2.5 py-1.5 rounded bg-brand-blue hover:bg-brand-blue-hover text-on-brand-blue text-[11px] font-semibold disabled:opacity-35 cursor-pointer"
+                            >
+                              Save
+                            </button>
+                          </div>
+                        </div>
+                        <div className="flex items-center justify-between gap-2">
+                          <div>
+                            <div className="text-[12px] font-medium">DPT ($)</div>
+                            <div className="text-[11px] font-mono text-dark-on-muted">
+                              Saved: {currentDpt != null ? `$${currentDpt}` : 'None'}
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            <input
+                              type="number"
+                              min={0}
+                              step={50}
+                              aria-label={`Daily Profit Target for ${acc.name}`}
+                              disabled={autoLiqLocked || !state.connection.hasToken || savingKey === `${acc.id}:dailyProfitAutoLiq`}
+                              value={dptDraftVal}
+                              placeholder="None"
+                              onChange={(e) => {
+                                dirtyFieldsRef.current.add(`${acc.id}:dailyProfitAutoLiq`);
+                                setAutoLiqDptDrafts((prev) => ({ ...prev, [acc.id]: e.target.value }));
+                              }}
+                              className="w-24 px-2 py-1.5 rounded bg-dark-surface border border-dark-border text-[12px] font-mono text-right disabled:opacity-45"
+                            />
+                            <button
+                              type="button"
+                              disabled={autoLiqLocked || !state.connection.hasToken || savingKey === `${acc.id}:dailyProfitAutoLiq`}
+                              onClick={() => {
+                                const trimmed = dptDraftVal.trim();
+                                const val = trimmed === '' ? null : Number(trimmed);
+                                if (val !== null && (!Number.isFinite(val) || val < 0)) return;
+                                void submitAutoLiqField(acc, 'dailyProfitAutoLiq', val);
+                              }}
+                              className="px-2.5 py-1.5 rounded bg-brand-blue hover:bg-brand-blue-hover text-on-brand-blue text-[11px] font-semibold disabled:opacity-35 cursor-pointer"
+                            >
+                              Save
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-dark-border text-[11px] uppercase tracking-wider text-dark-on-muted">

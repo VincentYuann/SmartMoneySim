@@ -4,7 +4,7 @@ import { CalendarView } from './components/CalendarView';
 import { CockpitView } from './components/CockpitView';
 import { ConnectionsView } from './components/ConnectionsView';
 import { RiskView } from './components/RiskView';
-import { Sidebar } from './components/Sidebar';
+import { MobileBottomNav, Sidebar } from './components/Sidebar';
 import type { AppState, NavTab } from './types';
 
 const INITIAL_STATE: AppState = {
@@ -54,7 +54,6 @@ export function App() {
   const [apiError, setApiError] = useState<string | null>(null);
   const [localWsConnected, setLocalWsConnected] = useState<boolean>(false);
   const [retryingConnection, setRetryingConnection] = useState(false);
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [theme, setTheme] = useState<'dark' | 'light'>(() =>
     typeof window !== 'undefined' &&
     (window.localStorage.getItem('tradesync-theme') ?? window.localStorage.getItem('tradosynco-theme')) === 'light'
@@ -255,30 +254,16 @@ export function App() {
   }
 
   return (
-    <div className="h-screen overflow-hidden flex bg-dark-bg text-dark-on-surface font-body">
+    <div className="h-dvh overflow-hidden flex bg-dark-bg text-dark-on-surface font-body">
       <Sidebar
         activeTab={activeTab}
-        onSelectTab={(tab) => {
-          setActiveTab(tab);
-          setMobileNavOpen(false);
-        }}
+        onSelectTab={setActiveTab}
         sessionLocked={state.risk.sessionLocked}
-        mobileOpen={mobileNavOpen}
-        onCloseMobile={() => setMobileNavOpen(false)}
       />
 
       <div className="flex-1 min-w-0 min-h-0 flex flex-col">
-        <header className="h-12 shrink-0 px-4 md:px-6 bg-dark-bg border-b border-dark-border flex items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setMobileNavOpen(true)}
-              aria-label="Open navigation menu"
-              aria-expanded={mobileNavOpen}
-              className="md:hidden w-8 h-8 rounded bg-dark-surface border border-dark-border flex items-center justify-center text-dark-on-muted hover:text-dark-on-surface cursor-pointer"
-            >
-              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">menu</span>
-            </button>
+        <header className="h-12 shrink-0 px-3.5 md:px-6 bg-dark-bg border-b border-dark-border flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2 min-w-0">
             <span className="text-[13px] text-dark-on-muted hidden md:inline">/</span>
             {activeTab === 'cockpit' ? (
               <h1 className="font-headline text-[15px] font-semibold text-dark-on-surface truncate">
@@ -306,7 +291,7 @@ export function App() {
                     ? 'Desktop notifications are blocked in your browser settings'
                     : 'Enable Windows/macOS pop-up alerts while trading on TradingView'
               }
-              className={`inline-flex items-center justify-center gap-1.5 h-7 px-2.5 rounded border text-[12px] font-medium cursor-pointer transition-colors disabled:opacity-50 ${
+              className={`inline-flex items-center justify-center gap-1.5 h-8 md:h-7 px-2.5 rounded border text-[12px] font-medium cursor-pointer transition-colors disabled:opacity-50 ${
                 notifPermission === 'granted' && alertsEnabled
                   ? 'bg-profit-bg/30 border-profit/40 text-profit hover:bg-profit-bg/45'
                   : 'bg-dark-surface border-dark-border hover:bg-dark-surface-high text-dark-on-muted hover:text-dark-on-surface'
@@ -330,7 +315,7 @@ export function App() {
               onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
               aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
               title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-              className="inline-flex items-center justify-center gap-1.5 h-7 px-2.5 rounded bg-dark-surface border border-dark-border hover:bg-dark-surface-high text-[12px] font-medium text-dark-on-muted hover:text-dark-on-surface cursor-pointer transition-colors"
+              className="inline-flex items-center justify-center gap-1.5 h-8 md:h-7 px-2.5 rounded bg-dark-surface border border-dark-border hover:bg-dark-surface-high text-[12px] font-medium text-dark-on-muted hover:text-dark-on-surface cursor-pointer transition-colors"
             >
               <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
                 {theme === 'dark' ? 'light_mode' : 'dark_mode'}
@@ -344,7 +329,7 @@ export function App() {
           <div
             role="status"
             aria-live="polite"
-            className="shrink-0 px-4 md:px-6 py-2 bg-dark-surface border-b border-loss/40 flex flex-wrap items-center justify-between gap-3"
+            className="shrink-0 px-3.5 md:px-6 py-2 bg-dark-surface border-b border-loss/40 flex flex-wrap items-center justify-between gap-2 md:gap-3"
           >
             <div className="flex items-center gap-2.5 min-w-0 text-[12px]">
               <span className="w-2 h-2 rounded-full bg-loss shrink-0" aria-hidden="true" />
@@ -481,6 +466,12 @@ export function App() {
             <CalendarView />
           </div>
         )}
+
+        <MobileBottomNav
+          activeTab={activeTab}
+          onSelectTab={setActiveTab}
+          sessionLocked={state.risk.sessionLocked}
+        />
       </div>
     </div>
   );

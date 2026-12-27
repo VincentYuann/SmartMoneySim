@@ -195,7 +195,9 @@ export function CockpitView({
   const [newGroupName, setNewGroupName] = useState('');
   const [busyAction, setBusyAction] = useState<string | number | null>(null);
   const [groupError, setGroupError] = useState<string | null>(null);
-  const [feedCollapsed, setFeedCollapsed] = useState<boolean>(false);
+  const [feedCollapsed, setFeedCollapsed] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 768 : false,
+  );
   const [pendingFlattenAccount, setPendingFlattenAccount] = useState<{ id: number; label: string } | null>(null);
 
   const flattenDialogRef = useRef<HTMLDialogElement>(null);
@@ -271,17 +273,18 @@ export function CockpitView({
 
   return (
     <div className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden">
-      <div className="px-6 py-2 bg-dark-surface border-b border-dark-border flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
+      <div className="px-3.5 md:px-6 py-2 bg-dark-surface border-b border-dark-border flex flex-col md:flex-row md:flex-wrap md:items-center md:justify-between gap-2.5 md:gap-4">
+        <div className="flex items-center gap-3 md:gap-4 min-w-0 overflow-x-auto">
           <button
             type="button"
             onClick={() => groupDialogRef.current?.showModal()}
-            className="inline-flex items-center gap-1 font-label text-[12px] font-semibold text-dark-on-muted hover:text-dark-on-surface cursor-pointer"
+            className="inline-flex items-center gap-1 font-label text-[12px] font-semibold text-dark-on-muted hover:text-dark-on-surface cursor-pointer shrink-0 whitespace-nowrap"
           >
             <span className="material-symbols-outlined text-[16px]" aria-hidden="true">add</span>
-            <span>Manage groups</span>
+            <span className="hidden sm:inline">Manage groups</span>
+            <span className="sm:hidden">Groups</span>
           </button>
-          <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Sync groups">
+          <div className="flex items-center gap-1.5 shrink-0" role="tablist" aria-label="Sync groups">
             {state.groups.map((g) => {
               const isActive = g.id === activeGroup?.id;
               return (
@@ -291,7 +294,7 @@ export function CockpitView({
                   role="tab"
                   aria-selected={isActive}
                   onClick={() => onSelectGroup(g.id)}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded text-[12px] font-semibold transition-colors cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded text-[12px] font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                     isActive
                       ? 'bg-brand-blue/20 border border-brand-blue text-dark-on-surface'
                       : 'bg-transparent border border-transparent text-dark-on-muted hover:text-dark-on-surface hover:bg-dark-surface-high'
@@ -305,39 +308,39 @@ export function CockpitView({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-6">
-          <div className="flex items-center gap-1.5">
-            <span className="text-[13px] text-dark-on-muted">Total Day P&amp;L</span>
+        <div className="grid grid-cols-3 gap-2 pt-2 border-t border-dark-border/60 md:pt-0 md:border-t-0 md:flex md:flex-wrap md:items-center md:gap-6">
+          <div className="flex flex-col md:flex-row md:items-center md:gap-1.5 min-w-0">
+            <span className="text-[11px] md:text-[13px] text-dark-on-muted truncate">Day P&amp;L</span>
             <span
-              className={`font-mono text-[13px] font-medium tabular-nums ${
+              className={`font-mono text-[13px] font-medium tabular-nums truncate ${
                 totalDayPnl >= 0 ? 'text-profit' : 'text-loss'
               }`}
             >
               {formatUsd(totalDayPnl, { showPlus: true })}
             </span>
           </div>
-          <div className="flex items-center gap-1.5">
-            <span className="text-[13px] text-dark-on-muted">Total Balance</span>
-            <span className="font-mono text-[13px] font-medium text-dark-on-surface tabular-nums">
+          <div className="flex flex-col md:flex-row md:items-center md:gap-1.5 min-w-0">
+            <span className="text-[11px] md:text-[13px] text-dark-on-muted truncate">Balance</span>
+            <span className="font-mono text-[13px] font-medium text-dark-on-surface tabular-nums truncate">
               {fmtUsd(totalBalance)}
             </span>
           </div>
-          <div className="flex items-center gap-1.5">
-            <span className="text-[13px] text-dark-on-muted">Open Positions</span>
-            <span className="font-mono text-[13px] font-medium text-dark-on-surface tabular-nums">
+          <div className="flex flex-col md:flex-row md:items-center md:gap-1.5 min-w-0">
+            <span className="text-[11px] md:text-[13px] text-dark-on-muted truncate">Positions</span>
+            <span className="font-mono text-[13px] font-medium text-dark-on-surface tabular-nums truncate">
               {openPositionsCount}
             </span>
           </div>
         </div>
       </div>
 
-      <div className="px-6 py-2 bg-dark-bg border-b border-dark-border flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2.5 min-w-0">
+      <div className="px-3.5 md:px-6 py-2 bg-dark-bg border-b border-dark-border flex flex-col md:flex-row md:flex-wrap md:items-center md:justify-between gap-2">
+        <div className="flex items-center justify-between md:justify-start gap-2.5 min-w-0">
           {!state.connection.wsConnected ? (
             <button
               type="button"
               onClick={onNavigateConnections}
-              className="inline-flex items-center justify-center gap-1.5 h-7 px-3 rounded bg-brand-blue hover:bg-brand-blue-hover border border-transparent text-on-brand-blue text-[12px] font-semibold cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 h-8 md:h-7 px-3 rounded bg-brand-blue hover:bg-brand-blue-hover border border-transparent text-on-brand-blue text-[12px] font-semibold cursor-pointer"
             >
               <span className="material-symbols-outlined text-[15px]" aria-hidden="true">cable</span>
               <span>Connect Tradovate</span>
@@ -364,14 +367,25 @@ export function CockpitView({
               Select a leader account to begin copying
             </span>
           )}
+          <button
+            type="button"
+            onClick={() => setPrivacyMode((p) => !p)}
+            aria-label="Toggle account ID privacy"
+            title="Toggle account ID privacy"
+            className="md:hidden w-8 h-8 rounded bg-dark-surface border border-dark-border hover:bg-dark-surface-high flex items-center justify-center text-dark-on-muted hover:text-dark-on-surface cursor-pointer shrink-0"
+          >
+            <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+              {privacyMode ? 'visibility_off' : 'visibility'}
+            </span>
+          </button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5">
           <button
             type="button"
             onClick={() => leaderDialogRef.current?.showModal()}
             disabled={state.accounts.length === 0}
-            className="inline-flex items-center justify-center gap-1.5 h-7 px-2.5 rounded bg-dark-surface border border-dark-border hover:bg-dark-surface-high text-[12px] font-semibold text-dark-on-surface disabled:opacity-40 cursor-pointer"
+            className="inline-flex items-center justify-center gap-1.5 h-8 md:h-7 px-2.5 rounded bg-dark-surface border border-dark-border hover:bg-dark-surface-high text-[12px] font-semibold text-dark-on-surface disabled:opacity-40 cursor-pointer"
           >
             <TuxedoCatIcon className="w-5 h-5 shrink-0" />
             <span>Change leader</span>
@@ -381,7 +395,7 @@ export function CockpitView({
             onClick={() => void runAction('unfollow-all', onUnfollowAll)}
             disabled={state.accounts.length === 0 || busyAction === 'unfollow-all'}
             aria-busy={busyAction === 'unfollow-all'}
-            className="inline-flex items-center justify-center h-7 px-2.5 rounded bg-dark-surface border border-dark-border hover:bg-dark-surface-high text-[12px] font-semibold text-dark-on-surface disabled:opacity-40 cursor-pointer"
+            className="inline-flex items-center justify-center h-8 md:h-7 px-2.5 rounded bg-dark-surface border border-dark-border hover:bg-dark-surface-high text-[12px] font-semibold text-dark-on-surface disabled:opacity-40 cursor-pointer"
           >
             {busyAction === 'unfollow-all' ? 'Unfollowing...' : 'Unfollow all'}
           </button>
@@ -390,7 +404,7 @@ export function CockpitView({
             onClick={() => void runAction('cancel-all', onCancelAllOrders)}
             disabled={!state.connection.wsConnected || counts.Open === 0 || busyAction === 'cancel-all'}
             aria-busy={busyAction === 'cancel-all'}
-            className="inline-flex items-center justify-center h-7 px-2.5 rounded bg-dark-surface border border-dark-border hover:bg-dark-surface-high text-[12px] font-semibold text-dark-on-surface disabled:opacity-40 cursor-pointer"
+            className="inline-flex items-center justify-center h-8 md:h-7 px-2.5 rounded bg-dark-surface border border-dark-border hover:bg-dark-surface-high text-[12px] font-semibold text-dark-on-surface disabled:opacity-40 cursor-pointer"
           >
             {busyAction === 'cancel-all' ? 'Canceling...' : 'Cancel orders'}
           </button>
@@ -399,7 +413,7 @@ export function CockpitView({
             onClick={() => flattenDialogRef.current?.showModal()}
             disabled={!state.connection.wsConnected || busyAction === 'flatten-all'}
             aria-busy={busyAction === 'flatten-all'}
-            className="inline-flex items-center justify-center h-7 px-3 rounded bg-flatten-red hover:bg-flatten-red-hover border border-transparent text-on-flatten-red text-[12px] font-semibold disabled:opacity-40 cursor-pointer"
+            className="inline-flex items-center justify-center h-8 md:h-7 px-3 rounded bg-flatten-red hover:bg-flatten-red-hover border border-transparent text-on-flatten-red text-[12px] font-semibold disabled:opacity-40 cursor-pointer"
           >
             {busyAction === 'flatten-all' ? 'Flattening...' : 'Flatten All'}
           </button>
@@ -408,7 +422,7 @@ export function CockpitView({
             onClick={() => setPrivacyMode((p) => !p)}
             aria-label="Toggle account ID privacy"
             title="Toggle account ID privacy"
-            className="w-7 h-7 rounded bg-dark-surface border border-dark-border hover:bg-dark-surface-high flex items-center justify-center text-dark-on-muted hover:text-dark-on-surface cursor-pointer"
+            className="hidden md:flex w-7 h-7 rounded bg-dark-surface border border-dark-border hover:bg-dark-surface-high items-center justify-center text-dark-on-muted hover:text-dark-on-surface cursor-pointer"
           >
             <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
               {privacyMode ? 'visibility_off' : 'visibility'}
@@ -418,7 +432,7 @@ export function CockpitView({
       </div>
 
       {state.risk.sessionLocked && (
-        <div className="px-6 py-2 bg-flatten-red text-on-flatten-red flex items-center justify-between gap-4">
+        <div className="px-3.5 md:px-6 py-2 bg-flatten-red text-on-flatten-red flex items-center justify-between gap-4">
           <span className="text-[12px] font-semibold">
             {state.risk.lockReason || 'Session locked — trade copying paused.'}
           </span>
@@ -426,7 +440,7 @@ export function CockpitView({
       )}
 
       {state.alerts && state.alerts.length > 0 && (
-        <div className="px-6 py-2 bg-dark-bg border-b border-dark-border flex flex-col gap-1.5" role="status" aria-live="polite">
+        <div className="px-3.5 md:px-6 py-2 bg-dark-bg border-b border-dark-border flex flex-col gap-1.5" role="status" aria-live="polite">
           {state.alerts.slice(0, 3).map((alert) => (
             <div
               key={alert.id}
@@ -471,7 +485,172 @@ export function CockpitView({
       )}
 
       <div className="flex-1 min-h-0 overflow-auto bg-dark-bg border-b border-dark-border flex flex-col justify-between">
-        <table className="w-full min-w-[820px] text-left border-collapse">
+        {/* Mobile account cards */}
+        <div className="md:hidden divide-y divide-dark-border">
+          {state.accounts.length === 0 ? (
+            <div className="px-4 py-8 text-center text-[13px] text-dark-on-muted">
+              No Tradovate accounts loaded yet. Go to <strong>Connect</strong> or tap <strong>Connect Tradovate</strong>.
+            </div>
+          ) : (
+            state.accounts.map((acc) => {
+              const isLeader = acc.id === leaderId;
+              const followerCfg = activeGroup?.followers[acc.id] ?? { enabled: false, ratio: 1 };
+              const openPositions = state.positions.filter((p) => p.accountId === acc.id && p.netPos !== 0);
+              const isAccountBusy = busyAction === acc.id;
+
+              return (
+                <article
+                  key={`mobile-${acc.id}`}
+                  className={`px-3.5 py-3 flex flex-col gap-2.5 ${isLeader ? 'bg-dark-surface/60' : ''}`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      {isLeader ? (
+                        <span
+                          className="w-9 inline-flex items-center justify-center shrink-0"
+                          title="Master Lead Account"
+                          aria-label="Master Lead Account"
+                        >
+                          <TuxedoCatIcon className="w-[22px] h-[22px]" />
+                        </span>
+                      ) : (
+                        <Switch
+                          checked={followerCfg.enabled}
+                          onCheckedChange={(checked) => onToggleFollower(acc.id, checked)}
+                          aria-label={`Toggle follow for ${acc.name}`}
+                        />
+                      )}
+
+                      {editingAccountId === acc.id ? (
+                        <form
+                          className="inline-flex items-center gap-1.5 min-w-0"
+                          onSubmit={async (e) => {
+                            e.preventDefault();
+                            const ok = await runAction(`nickname-${acc.id}`, () =>
+                              onSaveNickname(acc.id, nicknameDraft),
+                            );
+                            if (ok !== false) {
+                              setEditingAccountId(null);
+                            }
+                          }}
+                        >
+                          <input
+                            type="text"
+                            aria-label={`Nickname for ${acc.name}`}
+                            value={nicknameDraft}
+                            onChange={(e) => setNicknameDraft(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Escape') setEditingAccountId(null);
+                            }}
+                            placeholder={acc.name}
+                            autoFocus
+                            className="w-32 px-2 py-1 rounded bg-dark-bg border border-brand-blue text-[12px] text-dark-on-surface"
+                          />
+                          <button type="submit" className="text-[11px] font-semibold text-profit cursor-pointer">
+                            Save
+                          </button>
+                        </form>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingAccountId(acc.id);
+                            setNicknameDraft(acc.nickname);
+                          }}
+                          title="Tap to edit nickname"
+                          className="inline-flex items-center gap-1 min-w-0 text-left text-[13px] font-semibold text-dark-on-surface hover:text-brand-blue cursor-pointer"
+                        >
+                          <span className="truncate font-mono">{formatAccountLabel(acc)}</span>
+                          <span className="material-symbols-outlined text-[13px] text-dark-on-muted shrink-0" aria-hidden="true">
+                            edit
+                          </span>
+                        </button>
+                      )}
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={openPositions.length === 0 || !isAccountConnected(acc.id) || isAccountBusy}
+                      aria-busy={isAccountBusy}
+                      onClick={() => {
+                        setPendingFlattenAccount({ id: acc.id, label: acc.nickname || acc.name });
+                        flattenAccountDialogRef.current?.showModal();
+                      }}
+                      className="px-2.5 py-1.5 rounded bg-dark-surface border border-dark-border hover:bg-dark-surface-high text-[12px] font-semibold text-dark-on-surface disabled:opacity-40 cursor-pointer shrink-0"
+                    >
+                      {isAccountBusy ? 'Flattening...' : 'Flatten'}
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2 text-[12px]">
+                    <div>
+                      <div className="text-[11px] text-dark-on-muted">Balance</div>
+                      <div className="font-mono font-medium text-dark-on-surface tabular-nums">
+                        {fmtUsd(acc.cashBalance)}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-[11px] text-dark-on-muted">Day P&amp;L</div>
+                      <div
+                        className={`font-mono font-medium tabular-nums ${
+                          acc.realizedPnL >= 0 ? 'text-profit' : 'text-loss'
+                        }`}
+                      >
+                        {fmtUsd(acc.realizedPnL, true)}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-[11px] text-dark-on-muted">Ratio</div>
+                      <div className="mt-0.5 flex items-center gap-1">
+                        {isLeader ? (
+                          <span className="font-mono text-[12px] text-master-gold font-semibold">Master · 1x</span>
+                        ) : (
+                          <>
+                            <RatioCombobox
+                              accountName={acc.name}
+                              value={followerCfg.ratio}
+                              onChange={(nextRatio) => handleRatioChange(acc.id, nextRatio)}
+                            />
+                            {ratioWarnings[acc.id] && (
+                              <span
+                                title={ratioWarnings[acc.id]}
+                                className="material-symbols-outlined text-[15px] text-master-gold shrink-0"
+                                aria-label={ratioWarnings[acc.id]}
+                              >
+                                warning
+                              </span>
+                            )}
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {openPositions.length > 0 && (
+                    <div className="pt-2 border-t border-dark-border/60 flex flex-col gap-1">
+                      {openPositions.map((p) => (
+                        <div key={p.id} className="flex items-center justify-between text-[12px] font-mono tabular-nums">
+                          <span className="flex items-center gap-1.5">
+                            <span className={p.netPos > 0 ? 'text-profit font-semibold' : 'text-loss font-semibold'}>
+                              {p.netPos > 0 ? 'Long' : 'Short'} {Math.abs(p.netPos)}
+                            </span>
+                            <span className="text-dark-on-surface">{p.contractName}</span>
+                          </span>
+                          <span className="text-dark-on-muted">
+                            Avg {p.netPrice ? p.netPrice.toFixed(2) : '-'}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </article>
+              );
+            })
+          )}
+        </div>
+
+        {/* Desktop accounts table */}
+        <table className="hidden md:table w-full min-w-[820px] text-left border-collapse">
           <thead className="sticky top-0 z-10 bg-dark-surface border-b border-dark-border">
             <tr>
               <th scope="col" className="pl-6 pr-3 py-2 text-[12px] font-semibold text-dark-on-muted">Follow</th>
@@ -704,11 +883,11 @@ export function CockpitView({
         </table>
       </div>
 
-      <div className="px-6 py-2 bg-dark-surface border-t border-dark-border flex flex-wrap items-center justify-between gap-2 text-[12px] text-dark-on-muted shrink-0">
+      <div className="px-3.5 md:px-6 py-2 bg-dark-surface border-t border-dark-border flex flex-wrap items-center justify-between gap-1 text-[11px] md:text-[12px] text-dark-on-muted shrink-0">
         <span>
           {state.accounts.length} account(s) ({followingCount} following)
         </span>
-        <span>Click any account name to set a nickname</span>
+        <span className="hidden sm:inline">Click any account name to set a nickname</span>
       </div>
 
       <ResizableBottomPane
@@ -720,7 +899,7 @@ export function CockpitView({
         collapsed={feedCollapsed}
         onCollapsedChange={setFeedCollapsed}
         headerLeft={
-          <div className="flex flex-wrap items-center gap-1" role="tablist" aria-label="Order status filter">
+          <div className="flex items-center gap-1 flex-nowrap" role="tablist" aria-label="Order status filter">
             {(['All', 'Open', 'Filled', 'Canceled', 'Rejected'] as FeedFilter[]).map((tab) => (
               <button
                 key={tab}
@@ -731,7 +910,7 @@ export function CockpitView({
                   setFeedFilter(tab);
                   if (feedCollapsed) setFeedCollapsed(false);
                 }}
-                className={`px-2.5 py-1 rounded text-[12px] font-semibold cursor-pointer ${
+                className={`px-2 md:px-2.5 py-1 rounded text-[11px] md:text-[12px] font-semibold cursor-pointer whitespace-nowrap shrink-0 ${
                   feedFilter === tab
                     ? 'bg-dark-surface-high border border-dark-border text-dark-on-surface'
                     : 'text-dark-on-muted hover:text-dark-on-surface'
@@ -744,7 +923,57 @@ export function CockpitView({
         }
       >
         <div className="flex-1 overflow-auto">
-          <table className="w-full min-w-[820px] text-left border-collapse">
+          {filteredOrders.length === 0 ? (
+            <div className="px-4 py-6 text-center text-[12px] text-dark-on-muted">
+              No orders matching &ldquo;{feedFilter}&rdquo;.
+            </div>
+          ) : (
+            <>
+              {/* Mobile order cards */}
+              <div className="md:hidden divide-y divide-dark-border">
+                {filteredOrders.slice(0, 30).map((o) => {
+                  const timeLabel = o.timestamp
+                    ? new Date(o.timestamp).toLocaleTimeString([], {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        second: '2-digit',
+                      })
+                    : '—';
+                  return (
+                    <div key={`m-ord-${o.id}`} className="px-3.5 py-2.5 flex items-center justify-between gap-2 text-[12px]">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <span className={`font-semibold ${o.action === 'Buy' ? 'text-profit' : 'text-loss'}`}>
+                            {o.action} {o.orderQty}
+                          </span>
+                          <span className="font-mono text-dark-on-surface">{o.contractName}</span>
+                          <span className="text-dark-on-muted">{o.orderType}</span>
+                        </div>
+                        <div className="text-[11px] text-dark-on-muted font-mono truncate">
+                          {timeLabel} · {accountNameById.get(o.accountId) ?? o.accountId}
+                        </div>
+                      </div>
+                      <div className="flex flex-col items-end gap-1 shrink-0">
+                        <span
+                          className={`inline-block px-2 py-0.5 rounded text-[11px] font-semibold ${
+                            o.ordStatus === 'Filled'
+                              ? 'bg-profit-bg text-on-profit-bg'
+                              : 'bg-dark-surface-high text-dark-on-muted'
+                          }`}
+                        >
+                          {o.ordStatus}
+                        </span>
+                        <span className="font-mono text-[11px] text-dark-on-muted tabular-nums">
+                          {o.price ?? o.stopPrice ?? 'MKT'}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Desktop orders table */}
+              <table className="hidden md:table w-full min-w-[820px] text-left border-collapse">
             <thead className="sticky top-0 bg-dark-surface border-b border-dark-border z-10">
               <tr>
                 <th scope="col" className="pl-6 pr-3 py-1.5 text-[12px] font-semibold text-dark-on-muted">Time</th>
@@ -759,14 +988,7 @@ export function CockpitView({
               </tr>
             </thead>
             <tbody className="divide-y divide-dark-border">
-              {filteredOrders.length === 0 ? (
-                <tr>
-                  <td colSpan={9} className="px-4 py-6 text-center text-[12px] text-dark-on-muted">
-                    No orders matching &ldquo;{feedFilter}&rdquo;.
-                  </td>
-                </tr>
-              ) : (
-                filteredOrders.slice(0, 30).map((o) => {
+              {filteredOrders.slice(0, 30).map((o) => {
                   const timeLabel = o.timestamp
                     ? new Date(o.timestamp).toLocaleTimeString([], {
                         hour: '2-digit',
@@ -809,10 +1031,11 @@ export function CockpitView({
                     </td>
                   </tr>
                   );
-                })
-              )}
+                })}
             </tbody>
           </table>
+            </>
+          )}
           {filteredOrders.length > 30 && (
             <div className="px-4 py-2 border-t border-dark-border bg-dark-surface/60 text-[12px] text-dark-on-muted">
               Showing latest 30 of {filteredOrders.length} orders

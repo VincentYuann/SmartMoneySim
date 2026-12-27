@@ -305,10 +305,10 @@ export function AnalyticsView({ accounts, hasConnections }: AnalyticsViewProps) 
   const dailyReversed = useMemo(() => [...(data?.dailySeries ?? [])].reverse(), [data?.dailySeries]);
 
   return (
-    <div className="p-6 max-w-6xl flex flex-col gap-5">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+    <div className="p-3.5 md:p-6 max-w-6xl flex flex-col gap-4 md:gap-5">
+      <div className="flex flex-wrap items-start justify-between gap-3 md:gap-4">
         <div>
-          <h1 className="font-headline text-[24px] leading-[30px] tracking-[-0.4px] font-semibold">
+          <h1 className="font-headline text-[22px] md:text-[24px] leading-[28px] md:leading-[30px] tracking-[-0.4px] font-semibold">
             Analytics &amp; Performance
           </h1>
           <p className="text-[13px] text-dark-on-muted">
@@ -316,78 +316,90 @@ export function AnalyticsView({ accounts, hasConnections }: AnalyticsViewProps) 
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <Select value={accountFilter} onValueChange={setAccountFilter}>
-            <SelectTrigger className="w-44 h-8 text-[12px]" aria-label="Filter by account">
-              <SelectValue placeholder="All Accounts" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Accounts</SelectItem>
-              {accounts.map((acc) => (
-                <SelectItem key={acc.id} value={String(acc.id)}>
-                  {acc.nickname || acc.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+        <div className="w-full sm:w-auto flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2">
+          <div className="grid grid-cols-2 sm:flex items-center gap-2">
+            <Select value={accountFilter} onValueChange={setAccountFilter}>
+              <SelectTrigger className="w-full sm:w-44 h-9 sm:h-8 text-[12px]" aria-label="Filter by account">
+                <SelectValue placeholder="All Accounts" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Accounts</SelectItem>
+                {accounts.map((acc) => (
+                  <SelectItem key={acc.id} value={String(acc.id)}>
+                    {acc.nickname || acc.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
 
-          <Select
-            value={dateRange}
-            onValueChange={(v) => {
-              if (isDateRangePreset(v)) setDateRange(v);
-            }}
-          >
-            <SelectTrigger className="w-36 h-8 text-[12px]" aria-label="Filter by date range">
-              <SelectValue placeholder="All Stored" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Stored</SelectItem>
-              <SelectItem value="today">Today</SelectItem>
-              <SelectItem value="7d">Last 7 Days</SelectItem>
-              <SelectItem value="30d">Last 30 Days</SelectItem>
-              <SelectItem value="month">This Month</SelectItem>
-            </SelectContent>
-          </Select>
+            <Select
+              value={dateRange}
+              onValueChange={(v) => {
+                if (isDateRangePreset(v)) setDateRange(v);
+              }}
+            >
+              <SelectTrigger className="w-full sm:w-36 h-9 sm:h-8 text-[12px]" aria-label="Filter by date range">
+                <SelectValue placeholder="All Stored" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Stored</SelectItem>
+                <SelectItem value="today">Today</SelectItem>
+                <SelectItem value="7d">Last 7 Days</SelectItem>
+                <SelectItem value="30d">Last 30 Days</SelectItem>
+                <SelectItem value="month">This Month</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
 
-          <Button
-            variant="primary"
-            size="md"
-            disabled={!hasConnections || syncing}
-            aria-busy={syncing}
-            onClick={() => void handleSyncTradovate()}
-          >
-            <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
-              sync
-            </span>
-            <span>{syncing ? 'Syncing...' : 'Sync Tradovate'}</span>
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="primary"
+              size="md"
+              disabled={!hasConnections || syncing}
+              aria-busy={syncing}
+              onClick={() => void handleSyncTradovate()}
+              className="flex-1 sm:flex-none justify-center"
+            >
+              <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                sync
+              </span>
+              <span className="sm:hidden">{syncing ? 'Syncing...' : 'Sync'}</span>
+              <span className="hidden sm:inline">{syncing ? 'Syncing...' : 'Sync Tradovate'}</span>
+            </Button>
 
-          <Button
-            variant="secondary"
-            size="md"
-            onClick={() => {
-              window.location.href = '/api/analytics/export';
-            }}
-          >
-            <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
-              download
-            </span>
-            <span>Export</span>
-          </Button>
+            <Button
+              variant="secondary"
+              size="md"
+              onClick={() => {
+                window.location.href = '/api/analytics/export';
+              }}
+              className="flex-1 sm:flex-none justify-center"
+            >
+              <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                download
+              </span>
+              <span>Export</span>
+            </Button>
 
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="application/json,.json"
-            onChange={(e) => void handleImportFile(e)}
-            className="hidden"
-          />
-          <Button variant="secondary" size="md" onClick={() => fileInputRef.current?.click()}>
-            <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
-              upload
-            </span>
-            <span>Import</span>
-          </Button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="application/json,.json"
+              onChange={(e) => void handleImportFile(e)}
+              className="hidden"
+            />
+            <Button
+              variant="secondary"
+              size="md"
+              onClick={() => fileInputRef.current?.click()}
+              className="flex-1 sm:flex-none justify-center"
+            >
+              <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                upload
+              </span>
+              <span>Import</span>
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -517,7 +529,7 @@ export function AnalyticsView({ accounts, hasConnections }: AnalyticsViewProps) 
                     Daily realized equity curve across stored sessions.
                   </p>
                 </div>
-                <span className="font-mono text-[12px] text-dark-on-muted tabular-nums">
+                <span className="font-mono text-[12px] text-dark-on-muted tabular-nums shrink-0 whitespace-nowrap">
                   {kpis.totalContracts} contract(s)
                 </span>
               </div>
@@ -647,7 +659,45 @@ export function AnalyticsView({ accounts, hasConnections }: AnalyticsViewProps) 
                 {data.trades.length} trade(s)
               </span>
             </div>
-            <div className="overflow-x-auto">
+            <div className="md:hidden divide-y divide-dark-border">
+              {data.trades.length === 0 ? (
+                <div className="px-4 py-6 text-center text-[12px] text-dark-on-muted">
+                  No matched round-turn trades stored yet.
+                </div>
+              ) : (
+                data.trades.slice(0, 100).map((t) => (
+                  <div key={`m-tr-${t.id}`} className="px-3.5 py-2.5 flex items-center justify-between gap-2 text-[12px]">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-semibold text-dark-on-surface">{t.symbol}</span>
+                        <span className={`font-semibold ${t.side === 'Long' ? 'text-profit' : 'text-loss'}`}>
+                          {t.side} {t.qty}
+                        </span>
+                        <span className="text-[11px] font-mono text-dark-on-muted">{formatDuration(t.durationSec)}</span>
+                      </div>
+                      <div className="text-[11px] font-mono text-dark-on-muted truncate">
+                        {new Date(t.exitTime).toLocaleString([], {
+                          month: 'short',
+                          day: 'numeric',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}{' '}
+                        · {t.entryPrice.toFixed(2)} → {t.exitPrice.toFixed(2)}
+                      </div>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <div className={`font-mono font-semibold tabular-nums ${t.netPnl >= 0 ? 'text-profit' : 'text-loss'}`}>
+                        {fmtUsd(t.netPnl, { showPlus: true })}
+                      </div>
+                      <div className="text-[11px] font-mono text-dark-on-muted tabular-nums">
+                        Fee {fmtUsd(t.fees)}
+                      </div>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full min-w-[780px] text-left border-collapse">
                 <thead className="bg-dark-surface-high border-b border-dark-border">
                   <tr>
