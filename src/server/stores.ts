@@ -113,16 +113,38 @@ export function isSavedTokenFile(value: unknown): value is SavedTokenFile {
   );
 }
 
+function parseTokenStorePayload(parsed: unknown): SavedTokenFile[] {
+  if (isRecord(parsed) && Array.isArray(parsed.connections)) {
+    return parsed.connections.filter(isSavedTokenFile);
+  }
+  if (isSavedTokenFile(parsed)) {
+    return [parsed];
+  }
+  return [];
+}
+
 export function readTokenStore(tokenFile: string): SavedTokenFile[] {
   if (!fs.existsSync(tokenFile)) return [];
   try {
-    const parsed: unknown = JSON.parse(fs.readFileSync(tokenFile, 'utf8'));
-    if (isRecord(parsed) && Array.isArray(parsed.connections)) {
-      return parsed.connections.filter(isSavedTokenFile);
+    const raw: unknown = JSON.parse(fs.readFileSync(tokenFile, 'utf8'));
+    if (isEncryptedEnvelope(raw)) {
+      const keyPath = getLocalCredentialsKeyPath();
+      if (!fs.existsSync(keyPath)) {
+        console.warn(
+          `[auth] Missing local encryption key (${keyPath}). Sign in again via Connections -> Add Connection.`,
+        );
+        return [];
+      }
+      const decrypted = decryptEnvelope(raw);
+      return parseTokenStorePayload(JSON.parse(decrypted));
     }
-    if (isSavedTokenFile(parsed)) {
-      return [parsed];
+    const legacy = parseTokenStorePayload(raw);
+    if (legacy.length > 0) {
+      console.warn(
+        '[auth] Loaded legacy unencrypted token store; it will be encrypted on next save.',
+      );
     }
+    return legacy;
   } catch (err) {
     console.warn('[auth] Failed to read token store:', err instanceof Error ? err.message : String(err));
   }
@@ -132,10 +154,11 @@ export function readTokenStore(tokenFile: string): SavedTokenFile[] {
 export function writeTokenStore(dataDir: string, tokenFile: string, connections: SavedTokenFile[]): void {
   fs.mkdirSync(dataDir, { recursive: true });
   const payload: SavedTokenStore = { connections };
-  fs.writeFileSync(tokenFile, JSON.stringify(payload, null, 2), 'utf8');
+  const envelope = encryptEnvelope(JSON.stringify(payload));
+  fs.writeFileSync(tokenFile, JSON.stringify(envelope, null, 2), { encoding: 'utf8', mode: 0o600 });
 }
 
-interface EncryptedCredentialsEnvelope {
+interface EncryptedEnvelope {
   v: 1;
   alg: 'aes-256-gcm';
   iv: string;
@@ -169,7 +192,7 @@ function getOrCreateCredentialsKey(): Buffer {
   return key;
 }
 
-function isEncryptedEnvelope(value: unknown): value is EncryptedCredentialsEnvelope {
+function isEncryptedEnvelope(value: unknown): value is EncryptedEnvelope {
   return (
     isRecord(value) &&
     value.v === 1 &&
@@ -178,6 +201,30 @@ function isEncryptedEnvelope(value: unknown): value is EncryptedCredentialsEnvel
     typeof value.tag === 'string' &&
     typeof value.data === 'string'
   );
+}
+
+function encryptEnvelope(plaintext: string): EncryptedEnvelope {
+  const key = getOrCreateCredentialsKey();
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
+  const encrypted = Buffer.concat([cipher.update(Buffer.from(plaintext, 'utf8')), cipher.final()]);
+  return {
+    v: 1,
+    alg: 'aes-256-gcm',
+    iv: iv.toString('base64'),
+    tag: cipher.getAuthTag().toString('base64'),
+    data: encrypted.toString('base64'),
+  };
+}
+
+function decryptEnvelope(envelope: EncryptedEnvelope): string {
+  const key = getOrCreateCredentialsKey();
+  const decipher = crypto.createDecipheriv('aes-256-gcm', key, Buffer.from(envelope.iv, 'base64'));
+  decipher.setAuthTag(Buffer.from(envelope.tag, 'base64'));
+  return Buffer.concat([
+    decipher.update(Buffer.from(envelope.data, 'base64')),
+    decipher.final(),
+  ]).toString('utf8');
 }
 
 export function readCredentialsStore(credentialsFile: string): Record<string, SavedCredential> {
@@ -197,14 +244,7 @@ export function readCredentialsStore(credentialsFile: string): Record<string, Sa
       );
       return {};
     }
-    const key = getOrCreateCredentialsKey();
-    const decipher = crypto.createDecipheriv('aes-256-gcm', key, Buffer.from(raw.iv, 'base64'));
-    decipher.setAuthTag(Buffer.from(raw.tag, 'base64'));
-    const decrypted = Buffer.concat([
-      decipher.update(Buffer.from(raw.data, 'base64')),
-      decipher.final(),
-    ]).toString('utf8');
-    const parsed: unknown = JSON.parse(decrypted);
+    const parsed: unknown = JSON.parse(decryptEnvelope(raw));
     if (!isRecord(parsed)) return {};
     const result: Record<string, SavedCredential> = {};
     for (const [entryKey, value] of Object.entries(parsed)) {
@@ -228,17 +268,6 @@ export function writeCredentialsStore(
   store: Record<string, SavedCredential>,
 ): void {
   fs.mkdirSync(dataDir, { recursive: true });
-  const key = getOrCreateCredentialsKey();
-  const iv = crypto.randomBytes(12);
-  const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
-  const plaintext = Buffer.from(JSON.stringify(store), 'utf8');
-  const encrypted = Buffer.concat([cipher.update(plaintext), cipher.final()]);
-  const envelope: EncryptedCredentialsEnvelope = {
-    v: 1,
-    alg: 'aes-256-gcm',
-    iv: iv.toString('base64'),
-    tag: cipher.getAuthTag().toString('base64'),
-    data: encrypted.toString('base64'),
-  };
+  const envelope = encryptEnvelope(JSON.stringify(store));
   fs.writeFileSync(credentialsFile, JSON.stringify(envelope, null, 2), { encoding: 'utf8', mode: 0o600 });
 }

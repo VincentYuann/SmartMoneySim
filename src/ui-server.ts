@@ -68,11 +68,33 @@ const analyticsStore = new AnalyticsStore(DATA_DIR);
 const syncerStore = new SqliteSyncerStore(DATA_DIR);
 const PORT = Number(process.env.PORT ?? 3847);
 const CLIENT_PORT = Number(process.env.CLIENT_PORT ?? 5173);
+const HOST = process.env.HOST?.trim() || '127.0.0.1';
+const SERVE_STATIC = process.env.SERVE_STATIC === 'true';
+const CLIENT_DIST_DIR = path.join(ROOT_DIR, 'dist', 'client');
+
+const STATIC_MIME_TYPES: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.ico': 'image/x-icon',
+  '.woff': 'font/woff',
+  '.woff2': 'font/woff2',
+};
 
 const RISK_MAX_AMOUNT = 1_000_000;
 const MAX_RATIO = 100;
 
-const ALLOWED_ORIGINS = createAllowedOrigins([PORT, CLIENT_PORT]);
+const EXTRA_ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS ?? '')
+  .split(',')
+  .map((s) => s.trim())
+  .filter(Boolean);
+const ALLOWED_ORIGINS = createAllowedOrigins([PORT, CLIENT_PORT], EXTRA_ALLOWED_ORIGINS);
 
 function isAllowedOrigin(origin: string | undefined, requireOrigin = false): boolean {
   return checkAllowedOrigin(ALLOWED_ORIGINS, origin, requireOrigin);
@@ -1995,6 +2017,32 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { analytics: analyticsStore.query(), importResult: result });
     }
 
+    if (SERVE_STATIC && (req.method === 'GET' || req.method === 'HEAD') && !pathname.startsWith('/api/') && pathname !== '/ws') {
+      const requestedPath = pathname === '/' ? '/index.html' : pathname;
+      const resolvedPath = path.resolve(CLIENT_DIST_DIR, `.${path.normalize(requestedPath)}`);
+      const isInsideDist = resolvedPath.startsWith(CLIENT_DIST_DIR + path.sep);
+      const targetFile =
+        isInsideDist && fs.existsSync(resolvedPath) && fs.statSync(resolvedPath).isFile()
+          ? resolvedPath
+          : path.join(CLIENT_DIST_DIR, 'index.html');
+      if (fs.existsSync(targetFile) && fs.statSync(targetFile).isFile()) {
+        const ext = path.extname(targetFile).toLowerCase();
+        const contentType = STATIC_MIME_TYPES[ext] ?? 'application/octet-stream';
+        res.writeHead(200, {
+          'Content-Type': contentType,
+          'X-Content-Type-Options': 'nosniff',
+          'X-Frame-Options': 'DENY',
+          'Referrer-Policy': 'strict-origin-when-cross-origin',
+        });
+        if (req.method === 'HEAD') {
+          res.end();
+        } else {
+          fs.createReadStream(targetFile).pipe(res);
+        }
+        return;
+      }
+    }
+
     sendJson(res, 404, { error: 'Not found' });
   } catch (err) {
     if (err instanceof HttpError) {
@@ -2050,7 +2098,7 @@ server.on('error', (err: NodeJS.ErrnoException) => {
   process.exit(1);
 });
 
-server.listen(PORT, '127.0.0.1', () => {
-  console.log(`[ui-server] Listening on http://127.0.0.1:${PORT}`);
+server.listen(PORT, HOST, () => {
+  console.log(`[ui-server] Listening on http://${HOST}:${PORT}`);
   void initializeSession(false);
 });

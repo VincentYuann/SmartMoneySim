@@ -94,15 +94,16 @@ async function probeAccountOrigins(
 }
 
 async function launchBrowserContext(sessionDir: string): Promise<BrowserContext> {
+  const headless = process.env.PLAYWRIGHT_HEADLESS === 'true';
   const launchOptions = {
-    headless: false,
-    viewport: null,
+    headless,
+    viewport: headless ? { width: 1280, height: 800 } : null,
     args: ['--disable-blink-features=AutomationControlled'],
   };
 
   for (const channel of ['chrome', 'msedge'] as const) {
     try {
-      log.info('browser_launch', { channel, sessionDir });
+      log.info('browser_launch', { channel, headless, sessionDir });
       return await chromium.launchPersistentContext(sessionDir, {
         ...launchOptions,
         ignoreDefaultArgs: ['--enable-automation'],
@@ -112,8 +113,17 @@ async function launchBrowserContext(sessionDir: string): Promise<BrowserContext>
     }
   }
 
+  try {
+    log.info('browser_launch', { channel: 'chromium', headless, sessionDir });
+    return await chromium.launchPersistentContext(sessionDir, {
+      ...launchOptions,
+      ignoreDefaultArgs: ['--enable-automation'],
+    });
+  } catch {
+  }
+
   throw new Error(
-    'Could not launch Google Chrome or Microsoft Edge. Please ensure one of them is installed.',
+    'Could not launch Google Chrome, Microsoft Edge, or Playwright Chromium. Please ensure one of them is installed.',
   );
 }
 

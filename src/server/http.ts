@@ -23,12 +23,23 @@ export class HttpError extends Error {
   }
 }
 
-export function createAllowedOrigins(ports: readonly number[]): Set<string> {
+export function createAllowedOrigins(
+  ports: readonly number[],
+  extraOrigins: readonly string[] = [],
+): Set<string> {
   const origins = new Set<string>();
   for (const port of ports) {
     origins.add(`http://localhost:${port}`);
     origins.add(`http://127.0.0.1:${port}`);
     origins.add(`http://[::1]:${port}`);
+  }
+  for (const origin of extraOrigins) {
+    const trimmed = origin.trim();
+    if (!trimmed) continue;
+    try {
+      origins.add(new URL(trimmed).origin);
+    } catch {
+    }
   }
   return origins;
 }

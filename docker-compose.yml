@@ -1,0 +1,60 @@
+services:
+  tradesync:
+    image: ${TRADESYNC_IMAGE:-ghcr.io/vincentyuann/prop-firm-trade-syncer:latest}
+    build: .
+    container_name: tradesync
+    init: true
+    restart: unless-stopped
+    shm_size: "512m"
+    security_opt:
+      - no-new-privileges:true
+    labels:
+      - "com.centurylinklabs.watchtower.enable=true"
+    ports:
+      # Bound to BIND_IP (set to your Tailscale IP in .env on a cloud VM)
+      - "${BIND_IP:-127.0.0.1}:5173:5173"
+      - "${BIND_IP:-127.0.0.1}:6080:6080"
+    environment:
+      - HOST=0.0.0.0
+      - PORT=5173
+      - CLIENT_PORT=5173
+      - SERVE_STATIC=true
+      - PLAYWRIGHT_HEADLESS=${PLAYWRIGHT_HEADLESS:-false}
+      - ENABLE_NOVNC=${ENABLE_NOVNC:-true}
+      - NOVNC_PORT=6080
+      - DATA_DIR=/app/data
+      - XDG_CONFIG_HOME=/root/.config
+      - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-http://tradesync-vm:5173}
+    volumes:
+      - tradesync_data:/app/data
+      - tradesync_keys:/root/.config/tradesync
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  watchtower:
+    image: nickfedor/watchtower:latest
+    container_name: tradesync-watchtower
+    profiles: ["autoupdate"]
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      - TZ=America/New_York
+      - WATCHTOWER_CLEANUP=true
+      - WATCHTOWER_LABEL_ENABLE=true
+      # Daily CME maintenance break (5:15 PM ET) so it never restarts mid-trade
+      - WATCHTOWER_SCHEDULE=0 15 17 * * *
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"
+
+volumes:
+  tradesync_data:
+  tradesync_keys:
