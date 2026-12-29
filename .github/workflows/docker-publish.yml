@@ -63,3 +63,36 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+  deploy:
+    needs: build-and-push
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      TS_OAUTH_CLIENT_ID: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+      TS_OAUTH_SECRET: ${{ secrets.TS_OAUTH_SECRET }}
+    steps:
+      - name: Check Tailscale secrets
+        id: check
+        run: |
+          if [ -z "$TS_OAUTH_CLIENT_ID" ] || [ -z "$TS_OAUTH_SECRET" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Skipping VM deploy — add TS_OAUTH_CLIENT_ID and TS_OAUTH_SECRET repo secrets to enable instant Tailscale SSH deploys."
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Connect to Tailnet
+        if: steps.check.outputs.configured == 'true'
+        uses: tailscale/github-action@v4
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+          ping: tradesync-vm
+
+      - name: Deploy updated container via Tailscale SSH
+        if: steps.check.outputs.configured == 'true'
+        run: |
+          ssh -o StrictHostKeyChecking=accept-new ubuntu@tradesync-vm \
+            "cd ~/tradovate-syncer && docker compose pull tradesync && docker compose up -d tradesync"
