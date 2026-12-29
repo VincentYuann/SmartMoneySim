@@ -42,8 +42,8 @@ services:
       - TZ=America/New_York
       - WATCHTOWER_CLEANUP=true
       - WATCHTOWER_LABEL_ENABLE=true
-      # Daily CME maintenance break (5:15 PM ET) so it never restarts mid-trade
-      - WATCHTOWER_SCHEDULE=0 15 17 * * *
+      # Poll every 2 minutes for new images (CI only publishes after tests pass)
+      - WATCHTOWER_POLL_INTERVAL=120
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
     logging:
