@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import type { AppState } from '../types';
 import { fmtUsd } from '../utils/format';
+import { AddConnectionDialog, type AddConnectionCredentials } from './AddConnectionDialog';
 import { AlertBanner } from './ui/AlertBanner';
 import { Button } from './ui/Button';
 import { ConfirmDialog } from './ui/ConfirmDialog';
@@ -11,7 +12,7 @@ import { StatusDot } from './ui/StatusDot';
 
 interface ConnectionsViewProps {
   state: AppState;
-  onAddConnection: () => Promise<boolean> | void;
+  onAddConnection: (credentials?: AddConnectionCredentials) => Promise<boolean> | void;
   onRefreshAll: () => Promise<boolean> | void;
   onRefreshConnection: (connectionKey: string, forceBrowser?: boolean) => Promise<boolean> | void;
   onRemoveConnection: (connectionKey: string) => Promise<boolean> | void;
@@ -60,6 +61,11 @@ export function ConnectionsView({
     { type: 'remove'; key: string; label: string } | { type: 'clear-creds'; key: string; label: string } | null
   >(null);
   const confirmDialogRef = useRef<HTMLDialogElement>(null);
+  const addDialogRef = useRef<HTMLDialogElement>(null);
+
+  const openAddConnectionDialog = () => {
+    addDialogRef.current?.showModal();
+  };
 
   const openCredentialsEditor = (conn: AppState['connections'][number]) => {
     setEditingCredKey(conn.key);
@@ -108,9 +114,8 @@ export function ConnectionsView({
               <Button
                 variant="primary"
                 size="md"
-                disabled={connection.authConnecting}
                 aria-busy={connection.authConnecting}
-                onClick={() => void onAddConnection()}
+                onClick={openAddConnectionDialog}
                 className="flex-1 sm:flex-none justify-center"
               >
                 <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
@@ -128,15 +133,23 @@ export function ConnectionsView({
             <AlertBanner
               actionLabel="Retry Login"
               actionDisabled={connection.authConnecting}
-              onAction={() => void onAddConnection()}
+              onAction={openAddConnectionDialog}
             >
               <strong className="font-semibold">Connection failed:</strong> {connection.lastError}
             </AlertBanner>
           )}
 
           {connections.length === 0 ? (
-            <EmptyState>
-              No active Tradovate logins. Click <strong>Add Connection</strong> to sign in and load your accounts.
+            <EmptyState className="flex flex-col items-center gap-3">
+              <p>
+                No brokers connected yet. Add a Tradovate login to load your accounts and start syncing.
+              </p>
+              <Button variant="primary" size="md" onClick={openAddConnectionDialog}>
+                <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                  add
+                </span>
+                <span>Add Connection</span>
+              </Button>
             </EmptyState>
           ) : (
             <div className={connections.length === 1 ? 'grid grid-cols-1 max-w-2xl gap-3.5' : 'grid grid-cols-1 xl:grid-cols-2 gap-3.5'}>
@@ -259,7 +272,7 @@ export function ConnectionsView({
                         }}
                       >
                         <div className="text-[12px] text-dark-on-muted">
-                          Saved locally in <code className="font-mono text-dark-on-surface">.credentials.json</code> for automatic re-login when your token expires.
+                          Encrypted locally in <code className="font-mono text-dark-on-surface">.credentials.json</code> for automatic re-login when your session expires.
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                           <input
@@ -269,7 +282,7 @@ export function ConnectionsView({
                             onChange={(e) => setCredUser(e.target.value)}
                             placeholder="Tradovate username"
                             aria-label="Tradovate username"
-                            className="px-2.5 py-1 rounded bg-dark-surface border border-dark-border text-[12px] text-dark-on-surface"
+                            className="px-2.5 py-2 sm:py-1 rounded bg-dark-surface border border-dark-border text-base sm:text-[12px] text-dark-on-surface"
                           />
                           <div className="relative flex items-center">
                             <input
@@ -279,7 +292,7 @@ export function ConnectionsView({
                               onChange={(e) => setCredPass(e.target.value)}
                               placeholder="Tradovate password"
                               aria-label="Tradovate password"
-                              className="w-full pl-2.5 pr-8 py-1 rounded bg-dark-surface border border-dark-border text-[12px] text-dark-on-surface"
+                              className="w-full pl-2.5 pr-9 sm:pr-8 py-2 sm:py-1 rounded bg-dark-surface border border-dark-border text-base sm:text-[12px] text-dark-on-surface"
                             />
                             <button
                               type="button"
@@ -294,7 +307,7 @@ export function ConnectionsView({
                             </button>
                           </div>
                         </div>
-                        <div className="flex items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex items-center gap-1.5">
                             {conn.hasSavedCredentials && (
                               <>
@@ -431,6 +444,14 @@ export function ConnectionsView({
           )}
         </div>
       </ResizableBottomPane>
+
+      <AddConnectionDialog
+        dialogRef={addDialogRef}
+        authConnecting={connection.authConnecting}
+        lastError={connection.lastError}
+        connectionCount={connections.length}
+        onStartLogin={(credentials) => onAddConnection(credentials)}
+      />
 
       <ConfirmDialog
         dialogRef={confirmDialogRef}

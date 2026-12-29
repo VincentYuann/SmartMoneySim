@@ -435,7 +435,12 @@ export function App() {
         {activeTab === 'connections' && (
           <ConnectionsView
             state={state}
-            onAddConnection={() => postJson('/api/auth/connect', { mode: 'add' })}
+            onAddConnection={(credentials) =>
+              postJson('/api/auth/connect', {
+                mode: 'add',
+                ...(credentials ?? {}),
+              })
+            }
             onRefreshAll={() => postJson('/api/auth/refresh-all')}
             onRefreshConnection={(connectionKey, forceBrowser) =>
               postJson('/api/auth/connect', { mode: 'refresh', connectionKey, forceBrowser })

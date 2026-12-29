@@ -97,3 +97,7 @@ dialog::backdrop {
   transform-origin: center;
   animation: tuxedo-blink 4s steps(2, end) infinite;
 }
+
+:root.light .broker-logo-invert {
+  filter: invert(1);
+}
