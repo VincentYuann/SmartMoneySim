@@ -13,15 +13,12 @@ services:
     ports:
       # Bound to BIND_IP (set to your Tailscale IP in .env on a cloud VM)
       - "${BIND_IP:-127.0.0.1}:5173:5173"
-      - "${BIND_IP:-127.0.0.1}:6080:6080"
     environment:
       - HOST=0.0.0.0
       - PORT=5173
       - CLIENT_PORT=5173
       - SERVE_STATIC=true
-      - PLAYWRIGHT_HEADLESS=${PLAYWRIGHT_HEADLESS:-false}
-      - ENABLE_NOVNC=${ENABLE_NOVNC:-true}
-      - NOVNC_PORT=6080
+      - PLAYWRIGHT_HEADLESS=${PLAYWRIGHT_HEADLESS:-true}
       - DATA_DIR=/app/data
       - XDG_CONFIG_HOME=/root/.config
       - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-http://tradesync-vm:5173}
