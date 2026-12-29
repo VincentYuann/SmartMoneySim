@@ -10,7 +10,7 @@ Local Master → Follower trade copier and risk cockpit for Tradovate accounts (
 ```bash
 npm start
 ```
-Then open `http://localhost:5173`, go to **Connections → Add Connection**, sign in once in the Chrome/Edge window, and switch to **Cockpit**.
+Then open `http://localhost:5173`, go to **Connections → Add Connection**, click the **Tradovate** logo, enter your username and password, and switch to **Cockpit**. Sign-in runs silently in the background via headless Playwright (no browser popout or VNC needed).
 
 ### Windows Double-Click Launcher
 Double-click **`start.bat`** *(Windows only)* in the project folder. It installs dependencies if needed, starts the backend + UI, and opens `http://localhost:5173`.
@@ -28,9 +28,26 @@ Double-click **`start.bat`** *(Windows only)* in the project folder. It installs
 - **Consistent rounding:** Small multipliers (e.g., `0.25x` on 1 lot) skip consistently across Market and Limit/Stop orders.
 - **Broker-driven limits:** Warns using Tradovate's real account limits (`userAccountPositionLimit` / `userAccountRiskParameter`) — nothing hardcoded.
 - **Single-instance lock:** Blocks a second copy on the same PC with a native OS warning pop-up.
-- **Encrypted local creds:** `data/.credentials.json` uses AES-256-GCM with the key stored outside OneDrive.
+- **Encrypted local storage:** Both `data/.credentials.json` and `data/.token.json` use AES-256-GCM with the machine-local key stored outside OneDrive (`%LOCALAPPDATA%\tradesync\credentials.key` on Windows, `~/.config/tradesync/credentials.key` on Linux/Docker).
 - **Clear alerts:** Tradovate rejections and warnings show in Cockpit and via optional desktop notifications.
 - **Offline tests:** Unit tests run against a mock broker (never real accounts); always verify positions directly in Tradovate after disconnects.
+
+## Where Everything Lives (Plain English)
+
+| Path | What it is | Where it runs | Privacy |
+|---|---|---|---|
+| `client/`, `index.html`, `public/` | React + Vite web UI (compiled to `dist/client/`) | Your browser | Code is public-safe (no secrets) |
+| `src/` | Node.js API, WebSockets, trade copier, and headless Playwright login | Your PC or private VM | Server stays private (Tailscale) |
+| `data/` | SQLite DB, encrypted `.token.json` & `.credentials.json`, browser session | Local disk / Docker volume | **Strictly private** (gitignored) |
+| `credentials.key` | Encryption key for saved credentials and tokens | Outside repo / separate Docker volume | **Strictly private** |
+| `Dockerfile`, `docker-compose.yml` | Container build and runtime config | GitHub Actions / VM | Public-safe (no VM info or secrets) |
+
+## How Automatic Deployment Works (Plain English)
+
+Every time you push to `main`:
+1. **Verify (tests first):** GitHub Actions runs `typecheck`, `npm test`, and `npm run build`. If anything fails, deployment stops right there and your VM stays untouched.
+2. **Build lean Docker image:** A 2-stage [Dockerfile](Dockerfile) builds the Vite frontend (`dist/client`) and compiles the Node backend (`dist/server`), then discards all dev tools (Vite, TypeScript, Vitest, `tsx`) so the production image stays small and fast. The image is published to GitHub Container Registry (`ghcr.io/vincentyuann/prop-firm-trade-syncer:latest`).
+3. **Instant private deploy:** Using **`tailscale/github-action@v4`**, GitHub temporarily joins your private Tailnet as an ephemeral node (`tag:ci`), connects to `tradesync-vm` over **Tailscale SSH** (restricted by ACL to user `ubuntu` on port `22` only — no open public ports and no SSH private key stored in GitHub), runs `docker compose pull tradesync && docker compose up -d tradesync`, and disconnects. Your saved data and encryption key stay safe in persistent Docker volumes across every update.
 
 ## Dev & Test Commands
 - `npm test` — Run unit tests (`vitest`)
