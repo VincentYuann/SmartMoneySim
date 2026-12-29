@@ -67,19 +67,35 @@ function parseLastSent(raw: string | null): PersistedMirroredOrder['lastSent'] {
   };
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+const DEFAULT_LOAD_WINDOW_DAYS = 14;
+const DEFAULT_RETENTION_DAYS = 30;
+
+export interface SqliteSyncerStoreOptions {
+  loadWindowDays?: number;
+  retentionDays?: number;
+  now?: () => number;
+}
+
 export class SqliteSyncerStore implements SyncerPersistence {
   private readonly db: DatabaseSync;
+  private readonly loadWindowMs: number;
+  private readonly retentionMs: number;
+  private readonly now: () => number;
   private readonly loadMappingsStmt: ReturnType<DatabaseSync['prepare']>;
   private readonly saveMappingStmt: ReturnType<DatabaseSync['prepare']>;
   private readonly appendAuditStmt: ReturnType<DatabaseSync['prepare']>;
 
-  constructor(dataDir: string) {
+  constructor(dataDir: string, options: SqliteSyncerStoreOptions = {}) {
     this.db = getDatabase(dataDir);
+    this.loadWindowMs = (options.loadWindowDays ?? DEFAULT_LOAD_WINDOW_DAYS) * DAY_MS;
+    this.retentionMs = (options.retentionDays ?? DEFAULT_RETENTION_DAYS) * DAY_MS;
+    this.now = options.now ?? (() => Date.now());
     this.loadMappingsStmt = this.db.prepare(
       `SELECT master_order_id, follower_account_id, follower_order_id, contract_id,
               filled_copied_qty, canceled, last_sent_json
        FROM copier_order_map
-       WHERE follower_account_id = ?`,
+       WHERE follower_account_id = ? AND updated_at >= ?`,
     );
     this.saveMappingStmt = this.db.prepare(
       `INSERT INTO copier_order_map (
@@ -100,10 +116,27 @@ export class SqliteSyncerStore implements SyncerPersistence {
          ord_status, action, contract_id, qty, cum_qty, price, stop_price, text, raw_json
        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     );
+
+    this.pruneOldRecords();
+  }
+
+  pruneOldRecords(): { mappingsDeleted: number; auditDeleted: number } {
+    const cutoffIso = new Date(this.now() - this.retentionMs).toISOString();
+    const mappingsRes = this.db
+      .prepare('DELETE FROM copier_order_map WHERE updated_at < ?')
+      .run(cutoffIso);
+    const auditRes = this.db
+      .prepare('DELETE FROM order_audit_log WHERE timestamp < ?')
+      .run(cutoffIso);
+    return {
+      mappingsDeleted: Number(mappingsRes.changes),
+      auditDeleted: Number(auditRes.changes),
+    };
   }
 
   loadMappings(followerAccountId: number): PersistedMirroredOrder[] {
-    const rows = this.loadMappingsStmt.all(followerAccountId) as Array<{
+    const cutoffIso = new Date(this.now() - this.loadWindowMs).toISOString();
+    const rows = this.loadMappingsStmt.all(followerAccountId, cutoffIso) as Array<{
       master_order_id: number;
       follower_account_id: number;
       follower_order_id: number | null;

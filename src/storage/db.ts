@@ -122,6 +122,7 @@ export function getDatabase(rootDir: string): DatabaseSync {
       PRIMARY KEY (master_order_id, follower_account_id)
     );
     CREATE INDEX IF NOT EXISTS idx_copier_order_map_follower ON copier_order_map(follower_account_id, follower_order_id);
+    CREATE INDEX IF NOT EXISTS idx_copier_order_map_follower_updated ON copier_order_map(follower_account_id, updated_at);
 
     CREATE TABLE IF NOT EXISTS order_audit_log (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
