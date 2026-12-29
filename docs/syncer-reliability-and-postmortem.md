@@ -1,21 +1,21 @@
 # TradeSyncer Reliability Hardening & 2026-12-17 Incident Postmortem
 
-## 1. Incident Summary (2026-12-17 — `LFE02564304070009`)
+## 1. Incident Summary (2026-12-17 — Follower `••••0009`)
 
-On **2026-12-17**, LucidFlex 25K follower account **`LFE02564304070009`** (account ID `73837387`) breached its `$24,000.00` drawdown floor (`$1,000` max drawdown from `$25,000.00`) and was deactivated by Lucid/Tradovate.
+On **2026-12-17**, LucidFlex 25K follower account **`••••0009`** (account ID `<FOLLOWER_ID>`) breached its `$24,000.00` drawdown floor (`$1,000` max drawdown from `$25,000.00`) and was deactivated by Lucid/Tradovate.
 
 ### Verified Timeline (from `data/tradosynco.db` & Tradovate API)
-* **2026-12-16 EOD:** `73837387` ended at **`$24,409.00`** (`-$591.00` realized P&L).
+* **2026-12-16 EOD:** `<FOLLOWER_ID>` ended at **`$24,409.00`** (`-$591.00` realized P&L).
 * **2026-12-17 AM (11:26:36 – 11:38:27 AM EST / `16:26:36Z` – `16:38:27Z`):**
-  * `009` (`73837387`) executed 4 round-trip `MNQH7` trades (1 contract each): `-$23.00` gross, `$4.00` fees, **`-$27.00` net** (balance `$24,382.00`).
-  * `008` (`73246439`, Master) had 3 mirrored trades in the same window (`-$21.00` net, ending at `$24,604.00`). `009` also had 1 extra 1-lot trade at `16:38:27.369Z` (`-$3.50` net) that `008` did not take.
+  * `009` (`<FOLLOWER_ID>`) executed 4 round-trip `MNQH7` trades (1 contract each): `-$23.00` gross, `$4.00` fees, **`-$27.00` net** (balance `$24,382.00`).
+  * `008` (`<MASTER_ID>`, Master) had 3 mirrored trades in the same window (`-$21.00` net, ending at `$24,604.00`). `009` also had 1 extra 1-lot trade at `16:38:27.369Z` (`-$3.50` net) that `008` did not take.
 * **2026-12-17 3:50:02 PM EST (`20:50:02.364Z`):**
-  * `009` filled **Buy 6 `MNQH7` @ `27571.25`** (order `742216890264`, fills `742216890267` [1] + `742216890270` [5], `$3.00` entry fee).
-  * Tradovate's server-side ledger (`/cashBalanceLog/deps?masterid=73246439`) confirms **`008` (Master) had zero fills, commissions, or trades** after `11:38:27 AM EST`.
+  * `009` filled **Buy 6 `MNQH7` @ `27571.25`** (order `<ORDER_ID>`, fills `<FILL_ID_1>` [1] + `<FILL_ID_2>` [5], `$3.00` entry fee).
+  * Tradovate's server-side ledger (`/cashBalanceLog/deps?masterid=<MASTER_ID>`) confirms **`008` (Master) had zero fills, commissions, or trades** after `11:38:27 AM EST`.
 * **2026-12-17 4:00:12 PM EST (`10 min 10 sec` hold):**
   * `009` closed the 6-lot position for `-$389.50` net (`-$383.50` gross + `$6.00` total round-trip fees), bringing 12/17 net P&L to **`-$416.50`** (`$10.00` total fees, `10` contracts).
   * Ending balance: `$24,409.00 - $416.50 = $23,992.50` (`$7.50` below the `$24,000.00` floor).
-  * Following breach/deactivation, Tradovate removed `73837387` from `/account/list` (`404` on `/account/item`, `401 Access is denied` on `/fill/deps`, `/order/deps`, `/cashBalance/deps`).
+  * Following breach/deactivation, Tradovate removed `<FOLLOWER_ID>` from `/account/list` (`404` on `/account/item`, `401 Access is denied` on `/fill/deps`, `/order/deps`, `/cashBalance/deps`).
 
 ---
 
