@@ -8,8 +8,6 @@ services:
     shm_size: "512m"
     security_opt:
       - no-new-privileges:true
-    labels:
-      - "com.centurylinklabs.watchtower.enable=true"
     ports:
       # Bound to BIND_IP (set to your Tailscale IP in .env on a cloud VM)
       - "${BIND_IP:-127.0.0.1}:5173:5173"
@@ -30,27 +28,6 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
-
-  watchtower:
-    image: nickfedor/watchtower:latest
-    container_name: tradesync-watchtower
-    profiles: ["autoupdate"]
-    restart: unless-stopped
-    security_opt:
-      - no-new-privileges:true
-    environment:
-      - TZ=America/New_York
-      - WATCHTOWER_CLEANUP=true
-      - WATCHTOWER_LABEL_ENABLE=true
-      # Poll every 2 minutes for new images (CI only publishes after tests pass)
-      - WATCHTOWER_POLL_INTERVAL=120
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock:ro
-    logging:
-      driver: json-file
-      options:
-        max-size: "5m"
-        max-file: "2"
 
 volumes:
   tradesync_data:
