@@ -108,14 +108,14 @@ export function AddConnectionDialog({
       aria-labelledby="add-conn-title"
       onClose={handleClose}
       onClick={handleBackdropClick}
-      className="m-0 h-dvh w-screen max-w-none max-h-none rounded-none border-0 overflow-y-auto sm:m-auto sm:h-auto sm:w-[calc(100%-2rem)] sm:max-w-md sm:rounded-md sm:border sm:border-dark-border bg-dark-surface p-0 text-dark-on-surface"
+      className="m-auto w-[calc(100%-2rem)] max-w-sm max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-md border border-dark-border bg-dark-surface p-0 text-dark-on-surface"
     >
-      <div className="relative px-5 pt-10 pb-5 sm:pt-5 sm:pb-4 flex flex-col items-center text-center">
+      <div className="relative px-6 pt-6 pb-4 flex flex-col items-center text-center">
         <button
           type="button"
           onClick={() => dialogRef.current?.close()}
           aria-label="Close dialog"
-          className="absolute top-3.5 right-3.5 inline-flex items-center justify-center w-9 h-9 sm:w-7 sm:h-7 rounded text-dark-on-muted hover:text-dark-on-surface hover:bg-dark-surface-high transition-colors duration-100 ease-out cursor-pointer"
+          className="absolute top-3.5 right-3.5 inline-flex items-center justify-center w-8 h-8 rounded text-dark-on-muted hover:text-dark-on-surface hover:bg-dark-surface-high transition-colors duration-100 ease-out cursor-pointer"
         >
           <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
             close
@@ -146,27 +146,25 @@ export function AddConnectionDialog({
       </div>
 
       {step === 'broker' ? (
-        <div className="px-5 pb-5">
-          <div className="rounded-md bg-dark-bg border border-dark-border p-4 flex flex-wrap items-center justify-center gap-3">
-            {BROKERS.map((broker) => (
-              <button
-                key={broker.id}
-                type="button"
-                aria-label={broker.name}
-                onClick={() => handleSelectBroker(broker.id)}
-                className="px-6 py-4 rounded border border-dark-border bg-dark-surface hover:bg-dark-surface-high hover:border-brand-blue transition-colors duration-100 ease-out flex items-center justify-center cursor-pointer"
-              >
-                <img
-                  src={broker.logoSrc}
-                  alt=""
-                  className="h-7 w-auto broker-logo-invert select-none"
-                />
-              </button>
-            ))}
-          </div>
+        <div className="px-6 pb-6 flex flex-wrap items-center justify-center gap-3">
+          {BROKERS.map((broker) => (
+            <button
+              key={broker.id}
+              type="button"
+              aria-label={broker.name}
+              onClick={() => handleSelectBroker(broker.id)}
+              className="w-full px-6 py-4 rounded border border-dark-border bg-dark-bg hover:bg-dark-surface-high hover:border-brand-blue transition-colors duration-100 ease-out flex items-center justify-center cursor-pointer"
+            >
+              <img
+                src={broker.logoSrc}
+                alt=""
+                className="h-7 w-auto broker-logo-invert select-none"
+              />
+            </button>
+          ))}
         </div>
       ) : (
-        <form onSubmit={handleSubmit} className="px-5 pb-5 flex flex-col gap-3.5">
+        <form onSubmit={handleSubmit} className="px-6 pb-6 flex flex-col gap-3.5">
           <div className="flex flex-col gap-1.5">
             <label htmlFor="add-conn-username" className="text-[12px] font-medium text-dark-on-muted">
               Username
