@@ -1,60 +1,72 @@
-# TradeSync — Tradovate Trade Copier
+# TradeSync
 
-Local Master → Follower trade copier and risk cockpit for Tradovate accounts (including prop-firm-hosted Tradovate logins) using browser-captured session tokens and WebSockets.
+Local Master-to-Follower trade copier and risk cockpit for Tradovate accounts (including prop-firm-hosted logins). Uses headless Playwright login, encrypted local storage, and WebSockets.
 
 ![TradeSync Cockpit](docs/cockpit-demo.png)
 
-## Quick Start
+## Quick start
 
-### Universal (Windows / macOS / Linux)
+### Run from the terminal (Windows, macOS, Linux)
+
 ```bash
 npm start
 ```
-Then open `http://localhost:5173`, go to **Connections → Add Connection**, click the **Tradovate** logo, enter your username and password, and switch to **Cockpit**. Sign-in runs silently in the background via headless Playwright (no browser popout or VNC needed).
 
-### Windows Double-Click Launcher
-Double-click **`start.bat`** *(Windows only)* in the project folder. It installs dependencies if needed, starts the backend + UI, and opens `http://localhost:5173`.
+1. Open `http://localhost:5173`.
+2. Go to **Connections → Add Connection**.
+3. Click the **Tradovate** logo, enter your username and password, and click **Sign In**.
+4. Switch to **Cockpit**.
 
-## Windows Launcher
+Sign-in runs in the background through headless Playwright without a browser popup or VNC window.
 
-- **`start.bat`** *(Windows)* — One-click launcher that installs missing dependencies, starts the app, and opens `http://localhost:5173`. (Does not affect macOS or Linux users.)
+### Run with `start.bat` (Windows)
 
-## Safety & Reliability
-- **Tagged orders:** Copies are tagged (`clOrdId`/`text`) and persisted in SQLite so restarts clean up leftover orders.
-- **Orphan TP/SL guard:** Child orders whose parent entry failed on a follower are skipped immediately.
-- **Flat-account failsafe:** Closes stray follower positions if the main account goes flat while a follower stays open.
-- **No accidental flips:** Closing orders are capped to the follower's actual open size.
-- **No blind retries:** Timed-out orders are marked uncertain and reconciled by tag instead of resent.
-- **Consistent rounding:** Small multipliers (e.g., `0.25x` on 1 lot) skip consistently across Market and Limit/Stop orders.
-- **Broker-driven limits:** Warns using Tradovate's real account limits (`userAccountPositionLimit` / `userAccountRiskParameter`) — nothing hardcoded.
-- **Single-instance lock:** Blocks a second copy on the same PC with a native OS warning pop-up.
-- **Encrypted local storage:** Both `data/.credentials.json` and `data/.token.json` use AES-256-GCM with the machine-local key stored outside OneDrive (`%LOCALAPPDATA%\tradesync\credentials.key` on Windows, `~/.config/tradesync/credentials.key` on Linux/Docker).
-- **Clear alerts:** Tradovate rejections and warnings show in Cockpit and via optional desktop notifications.
-- **Offline tests:** Unit tests run against a mock broker (never real accounts); always verify positions directly in Tradovate after disconnects.
+Double-click `start.bat` in the project folder. It installs missing dependencies, starts the backend and UI, and opens `http://localhost:5173`.
 
-## Where Everything Lives (Plain English)
+## Project layout
 
-| Path | What it is | Where it runs | Privacy |
+| Path | Role | Runtime | Privacy |
 |---|---|---|---|
-| `client/`, `index.html`, `public/` | React + Vite web UI (compiled to `dist/client/`) | Your browser | Code is public-safe (no secrets) |
-| `src/` | Node.js API, WebSockets, trade copier, and headless Playwright login | Your PC or private VM | Server stays private (Tailscale) |
-| `data/` | SQLite DB, encrypted `.token.json` & `.credentials.json`, browser session | Local disk / Docker volume | **Strictly private** (gitignored) |
-| `credentials.key` | Encryption key for saved credentials and tokens | Outside repo / separate Docker volume | **Strictly private** |
-| `Dockerfile`, `docker-compose.yml` | Container build and runtime config | GitHub Actions / VM | Public-safe (no VM info or secrets) |
+| `client/`, `index.html`, `public/` | React and Vite UI (built to `dist/client/`) | Browser | Public-safe |
+| `src/` | Node.js API, WebSockets, trade copier, and headless Playwright auth | Local PC or private VM | Keep running server private |
+| `data/` | SQLite database, encrypted `.token.json` and `.credentials.json`, browser session | Local disk or Docker volume | Private (gitignored) |
+| `credentials.key` | AES-256-GCM key for credentials and tokens | Outside repo or separate volume | Private |
+| `Dockerfile`, `docker-compose.yml` | Container build and runtime configuration | GitHub Actions and VM | Public-safe |
 
-## How Automatic Deployment Works (Plain English)
+## Safety and reliability
 
-Every time you push to `main`:
-1. **Verify (tests first):** GitHub Actions runs `typecheck`, `npm test`, and `npm run build`. If anything fails, deployment stops right there and your VM stays untouched.
-2. **Build lean Docker image:** A 2-stage [Dockerfile](Dockerfile) builds the Vite frontend (`dist/client`) and compiles the Node backend (`dist/server`), then discards all dev tools (Vite, TypeScript, Vitest, `tsx`) so the production image stays small and fast. The image is published to GitHub Container Registry (`ghcr.io/vincentyuann/prop-firm-trade-syncer:latest`).
-3. **Instant private deploy:** Using **`tailscale/github-action@v4`**, GitHub temporarily joins your private Tailnet as an ephemeral node (`tag:ci`), connects to `tradesync-vm` over **Tailscale SSH** (restricted by ACL to user `ubuntu` on port `22` only — no open public ports and no SSH private key stored in GitHub), runs `docker compose pull tradesync && docker compose up -d tradesync`, and disconnects. Your saved data and encryption key stay safe in persistent Docker volumes across every update.
+- **Tagged orders:** Copies carry `clOrdId` and `text` tags persisted in SQLite so restarts reconcile leftover orders.
+- **Bounded SQLite storage:** Startup loads the last 14 days of `copier_order_map` rows and prunes mapping and audit rows older than 30 days.
+- **Orphan TP/SL guard:** Child orders whose parent entry fails on a follower are skipped immediately.
+- **Flat-account failsafe:** Stray follower positions close automatically if the master account goes flat.
+- **No accidental flips:** Closing orders are capped to the follower's open size.
+- **No blind retries:** Timed-out orders are marked uncertain and reconciled by tag instead of resent.
+- **Consistent rounding:** Fractional multipliers (for example, `0.25x` on 1 lot) skip consistently across Market, Limit, and Stop orders.
+- **Broker-driven limits:** Warnings use Tradovate's `userAccountPositionLimit` and `userAccountRiskParameter` values rather than hardcoded limits.
+- **Single-instance lock:** A native OS warning blocks a second copy on the same PC.
+- **Encrypted local storage:** `data/.credentials.json` and `data/.token.json` use AES-256-GCM with the key stored outside OneDrive (`%LOCALAPPDATA%\tradesync\credentials.key` on Windows, `~/.config/tradesync/credentials.key` on Linux and Docker).
+- **Clear alerts:** Tradovate rejections and warnings appear in **Cockpit** and optional desktop notifications.
+- **Offline tests:** Automated tests use a mock broker instead of live accounts. Always verify open positions directly in Tradovate after disconnects.
 
-## Dev & Test Commands
+## Deployment
+
+Each push to `main` triggers `.github/workflows/docker-publish.yml`:
+
+1. **Verify:** GitHub Actions runs `npm run typecheck`, `npm test`, and `npm run build`. Any failure stops the pipeline before deployment.
+2. **Build and publish:** A 2-stage [Dockerfile](Dockerfile) compiles the Vite frontend (`dist/client`) and Node backend (`dist/server`), removes all `devDependencies`, and pushes the `linux/arm64` image to `ghcr.io/vincentyuann/prop-firm-trade-syncer:latest`.
+3. **Deploy:** `tailscale/github-action@v4` joins the tailnet temporarily as `tag:ci`, connects to `tradesync-vm` over Tailscale SSH (restricted by ACL to user `ubuntu` on TCP port `22`), runs `docker compose pull tradesync && docker compose up -d tradesync`, and disconnects. Persistent Docker volumes preserve `data/` and `credentials.key`.
+
+## Development commands
+
+- `npm run typecheck` — Check server and client TypeScript types
 - `npm test` — Run unit tests (`vitest`)
-- `npm run build` — Typecheck and build client bundle
-- `npm run typecheck` — Run TypeScript checks
+- `npm run build` — Run typechecks and build the Vite client bundle
 
-## Tradovate API Spec (Optional for AI Agents / Contributors)
-`openapi.json` is gitignored so we don't redistribute Tradovate's spec. To enable local schema lookups for [`.agents/skills/tradovate-api/SKILL.md`](.agents/skills/tradovate-api/SKILL.md), open `https://api.tradovate.com/`, click **Download** under *Org Admin Tradovate API*, and save the file to `.agents/skills/tradovate-api/references/openapi.json`.
+## Optional: Tradovate API spec
 
-See [ARCHITECTURE.md](ARCHITECTURE.md) for non-obvious syncer, risk, and security rules, and [docs/open-source-research.md](docs/open-source-research.md) for notes comparing public Tradovate copiers.
+`openapi.json` is gitignored so Tradovate's specification is not redistributed. To enable local schema lookups for [`.agents/skills/tradovate-api/SKILL.md`](.agents/skills/tradovate-api/SKILL.md), download it from `https://api.tradovate.com/` under **Org Admin Tradovate API** and save it to `.agents/skills/tradovate-api/references/openapi.json`.
+
+## Further reading
+
+- [ARCHITECTURE.md](ARCHITECTURE.md) — Syncer guarantees, risk rules, and security constraints
+- [docs/open-source-research.md](docs/open-source-research.md) — Notes comparing public Tradovate copiers
