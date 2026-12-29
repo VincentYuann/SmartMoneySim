@@ -94,10 +94,10 @@ async function probeAccountOrigins(
 }
 
 async function launchBrowserContext(sessionDir: string): Promise<BrowserContext> {
-  const headless = process.env.PLAYWRIGHT_HEADLESS === 'true';
+  const headless = true;
   const launchOptions = {
     headless,
-    viewport: headless ? { width: 1280, height: 800 } : null,
+    viewport: { width: 1280, height: 800 },
     args: ['--disable-blink-features=AutomationControlled'],
   };
 

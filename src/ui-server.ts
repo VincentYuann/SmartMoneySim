@@ -1042,16 +1042,34 @@ async function movePendingSessionDir(pendingDir: string, key: string): Promise<v
   }
 }
 
-async function connectAddSession(): Promise<void> {
+interface AddConnectionCredentials {
+  username: string;
+  password: string;
+  saveCredentials?: boolean;
+}
+
+async function connectAddSession(creds?: AddConnectionCredentials): Promise<void> {
   if (addingConnection) return;
   addingConnection = true;
   globalAuthError = null;
-  pushLog('[auth] Opening browser login to add Tradovate connection...');
+  const useHeadlessCreds = Boolean(creds?.username && creds?.password);
+  if (!useHeadlessCreds) {
+    globalAuthError = 'Username and password are required to connect.';
+    pushLog(`[auth] Connection error: ${globalAuthError}`);
+    addingConnection = false;
+    broadcastState();
+    return;
+  }
+  pushLog('[auth] Signing in to Tradovate (headless)...');
   broadcastState();
 
   const pendingDir = path.join(SESSION_DIR, `pending-${Date.now()}`);
   try {
-    const captured = await captureTokenWithPlaywright({ sessionDir: pendingDir, fresh: true });
+    const captured = await captureTokenWithPlaywright({
+      sessionDir: pendingDir,
+      fresh: true,
+      credentials: { username: creds!.username, password: creds!.password },
+    });
     const report = await validateTradovateToken(captured.env, captured.accessToken, {
       restBaseUrl: captured.restBaseUrl,
       wsUrl: captured.wsUrl,
@@ -1059,6 +1077,11 @@ async function connectAddSession(): Promise<void> {
     const tokenFile = buildSavedTokenFromReport(report);
     const key = getConnectionKey(tokenFile);
     await movePendingSessionDir(pendingDir, key);
+    if (useHeadlessCreds && creds?.saveCredentials) {
+      savedCredentialsByKey[key] = { username: creds.username, password: creds.password };
+      writeCredentialsStore(savedCredentialsByKey);
+      pushLog(`[auth] Saved encrypted auto-login credentials for ${formatConnectionLabel(key)}.`);
+    }
     await connectTokenEntry(key, tokenFile);
     persistClientsToTokenFile();
     pushLog(`[auth] Connected ${formatConnectionLabel(key)}.`);
@@ -1105,11 +1128,17 @@ async function connectRefreshSession(connectionKey?: string, forceBrowser = fals
     }
 
     if (!tokenFile) {
-      pushLog(`[auth] Opening browser login to refresh ${formatConnectionLabel(targetKey)}...`);
+      const savedCreds = savedCredentialsByKey[targetKey] ?? null;
+      if (!savedCreds) {
+        throw new Error(
+          'Session expired and no auto-login credentials are saved. Click Auto/Key to save credentials, or reconnect via Add Connection.',
+        );
+      }
+      pushLog(`[auth] Refreshing ${formatConnectionLabel(targetKey)} headlessly with saved credentials...`);
       broadcastState();
       const captured = await captureTokenWithPlaywright({
         sessionDir: getSessionDirForKey(targetKey),
-        credentials: savedCredentialsByKey[targetKey] ?? null,
+        credentials: savedCreds,
         preferredEnv: existingEntry?.token.env ?? null,
       });
       const report = await validateTradovateToken(captured.env, captured.accessToken, {
@@ -1301,16 +1330,35 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === 'POST' && pathname === '/api/auth/connect') {
-      const body = await readJsonBody<{ mode?: 'add' | 'refresh'; connectionKey?: string; forceBrowser?: boolean }>(req);
+      const body = await readJsonBody<{
+        mode?: 'add' | 'refresh';
+        connectionKey?: string;
+        forceBrowser?: boolean;
+        username?: string;
+        password?: string;
+        saveCredentials?: boolean;
+      }>(req);
       if (body.mode !== undefined && body.mode !== 'add' && body.mode !== 'refresh') {
         throw new HttpError(400, 'Invalid mode (expected add or refresh)');
       }
       if (body.connectionKey !== undefined && typeof body.connectionKey !== 'string') {
         throw new HttpError(400, 'Invalid connectionKey');
       }
+      if (body.username !== undefined && typeof body.username !== 'string') {
+        throw new HttpError(400, 'Invalid username');
+      }
+      if (body.password !== undefined && typeof body.password !== 'string') {
+        throw new HttpError(400, 'Invalid password');
+      }
       const mode = body.mode ?? (clientsByKey.size === 0 ? 'add' : 'refresh');
       if (mode === 'add') {
-        void connectAddSession();
+        const username = body.username?.trim() ?? '';
+        const password = body.password ?? '';
+        const creds =
+          username && password
+            ? { username, password, saveCredentials: Boolean(body.saveCredentials) }
+            : undefined;
+        void connectAddSession(creds);
       } else {
         if (body.connectionKey && !clientsByKey.has(body.connectionKey)) {
           throw new HttpError(404, 'Connection not found');
