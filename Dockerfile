@@ -11,7 +11,7 @@ COPY public ./public
 COPY client ./client
 COPY src ./src
 
-RUN npm run build \
+RUN ./node_modules/.bin/vite build \
  && ./node_modules/.bin/tsc -p tsconfig.json --noEmit false --outDir dist/server --rootDir src
 
 # Stage 2: Lean production image (no Vite, TypeScript, Vitest, tsx, or devDependencies)

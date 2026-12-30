@@ -50,11 +50,15 @@ Double-click `start.bat` in the project folder. It installs missing dependencies
 
 ## Deployment
 
-Each push to `main` triggers `.github/workflows/docker-publish.yml`:
+GitHub Actions handles checks, image builds, and VM updates:
 
-1. **Verify:** GitHub Actions runs `npm run typecheck`, `npm test`, and `npm run build`. Any failure stops the pipeline before deployment.
-2. **Build and publish:** A 2-stage [Dockerfile](Dockerfile) compiles the Vite frontend (`dist/client`) and Node backend (`dist/server`), removes all `devDependencies`, and pushes the `linux/arm64` image to `ghcr.io/vincentyuann/prop-firm-trade-syncer:latest`.
-3. **Deploy:** `tailscale/github-action@v4` joins the tailnet temporarily as `tag:ci`, connects to `tradesync-vm` over Tailscale SSH (restricted by ACL to user `ubuntu` on TCP port `22`), runs `docker compose pull tradesync && docker compose up -d tradesync`, and disconnects. Persistent Docker volumes preserve `data/` and `credentials.key`.
+- **Pull requests (`.github/workflows/ci.yml`):** Runs `npm run typecheck`, `npm test`, and `npm run build` on non-docs changes, canceling older runs when you push a newer commit.
+- **Pushes to `main` (`.github/workflows/docker-publish.yml`):** Skips docs-only edits (`*.md`, `docs/**`, `.agents/**`, `.impeccable/**`). For code changes, it runs in three steps:
+  1. **Verify:** Runs `npm run typecheck`, `npm test`, and `npm run build`. Any failure stops the release before an image is built.
+  2. **Build and publish:** Builds the 2-stage [Dockerfile](Dockerfile) natively on an ARM64 runner (`ubuntu-24.04-arm`, no QEMU emulation) and pushes `ghcr.io/vincentyuann/prop-firm-trade-syncer:latest`.
+  3. **Deploy:** Joins the tailnet temporarily as `tag:ci` via `tailscale/github-action@v4`, connects to `tradesync-vm` over Tailscale SSH (restricted by ACL to user `ubuntu` on TCP port `22`), runs `docker compose pull tradesync && docker compose up -d --remove-orphans tradesync && docker image prune -f`, and disconnects.
+
+The VM only needs `docker-compose.yml` and `.env` in `~/tradovate-syncer` — Docker pulls the compiled image from `ghcr.io` and keeps `data/` and `credentials.key` in persistent named volumes. Back-to-back pushes queue safely so deploys never overlap.
 
 ## Development commands
 
