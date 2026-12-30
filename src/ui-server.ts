@@ -1219,13 +1219,6 @@ async function initializeSession(interactiveIfNeeded: boolean): Promise<void> {
 
 const server = http.createServer(async (req, res) => {
   try {
-    if (!isAllowedFetchSite(req.headers['sec-fetch-site'])) {
-      return sendJson(res, 403, { error: 'Forbidden cross-site request' });
-    }
-    if (req.method !== 'GET' && req.method !== 'HEAD' && !isAllowedOrigin(req.headers.origin)) {
-      return sendJson(res, 403, { error: 'Forbidden origin' });
-    }
-
     let pathname: string;
     let requestUrl: URL;
     try {
@@ -1233,6 +1226,20 @@ const server = http.createServer(async (req, res) => {
       pathname = requestUrl.pathname;
     } catch {
       return sendJson(res, 400, { error: 'Invalid request URL' });
+    }
+
+    if (
+      !isAllowedFetchSite(req.headers['sec-fetch-site'], {
+        method: req.method,
+        pathname,
+        modeHeader: req.headers['sec-fetch-mode'],
+        destHeader: req.headers['sec-fetch-dest'],
+      })
+    ) {
+      return sendJson(res, 403, { error: 'Forbidden cross-site request' });
+    }
+    if (req.method !== 'GET' && req.method !== 'HEAD' && !isAllowedOrigin(req.headers.origin)) {
+      return sendJson(res, 403, { error: 'Forbidden origin' });
     }
 
     if (req.method === 'POST' && pathname === '/api/alerts/dismiss') {

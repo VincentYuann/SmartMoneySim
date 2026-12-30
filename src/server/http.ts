@@ -58,9 +58,29 @@ export function isAllowedOrigin(
   }
 }
 
-export function isAllowedFetchSite(siteHeader: string | string[] | undefined): boolean {
+export function isAllowedFetchSite(
+  siteHeader: string | string[] | undefined,
+  options?: {
+    method?: string;
+    pathname?: string;
+    modeHeader?: string | string[] | undefined;
+    destHeader?: string | string[] | undefined;
+  },
+): boolean {
   if (typeof siteHeader !== 'string') return true;
-  return siteHeader === 'same-origin' || siteHeader === 'same-site' || siteHeader === 'none';
+  if (siteHeader === 'same-origin' || siteHeader === 'same-site' || siteHeader === 'none') {
+    return true;
+  }
+  const method = options?.method;
+  const pathname = options?.pathname;
+  return (
+    siteHeader === 'cross-site' &&
+    (method === 'GET' || method === 'HEAD') &&
+    pathname !== undefined &&
+    !pathname.startsWith('/api/') &&
+    options?.modeHeader === 'navigate' &&
+    options?.destHeader === 'document'
+  );
 }
 
 export async function readJsonBody<T = Record<string, unknown>>(
