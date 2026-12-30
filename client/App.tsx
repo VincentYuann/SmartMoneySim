@@ -254,7 +254,7 @@ export function App() {
   }
 
   return (
-    <div className="h-dvh overflow-hidden flex bg-dark-bg text-dark-on-surface font-body">
+    <div className="fixed inset-0 overflow-hidden flex bg-dark-bg text-dark-on-surface font-body">
       <Sidebar
         activeTab={activeTab}
         onSelectTab={setActiveTab}

@@ -35,6 +35,14 @@
   scrollbar-color: #262932 #0E0F12;
 }
 
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background-color: var(--color-dark-bg);
+}
+
 :root.light {
   color-scheme: light;
   scrollbar-color: #CBD5E1 #F8FAFC;
