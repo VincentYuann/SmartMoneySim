@@ -7,5 +7,6 @@ docs
 .agents
 .impeccable
 .env
+*.md
 *.log
 *.bak
